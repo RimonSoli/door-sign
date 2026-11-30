@@ -10,7 +10,8 @@
 <style>
 html,body{overflow:hidden;background:#111}
 #sign{position:fixed;inset:0}
-.clock{position:fixed;top:calc(env(safe-area-inset-top,0px) + 2.2vmin);right:3vmin;font-size:clamp(1rem,3.4vmin,2.6rem);font-weight:600;opacity:.7;font-variant-numeric:tabular-nums;color:var(--s-fg,#fff);font-family:var(--ui);z-index:2}
+.clock.shadowed{text-shadow:0 .04em .18em rgba(0,0,0,.6)}
+.clock{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 2.6vmin);right:3.2vmin;font-size:clamp(1rem,3.4vmin,2.6rem);font-weight:600;opacity:.7;font-variant-numeric:tabular-nums;color:var(--s-fg,#fff);font-family:var(--ui);z-index:2}
 .ctrl{position:fixed;left:2vmin;top:calc(env(safe-area-inset-top,0px) + 2vmin);display:flex;gap:8px;transition:opacity .4s;z-index:3}
 .ctrl.idle{opacity:0;pointer-events:none}
 .ctrl button{background:rgba(0,0,0,.45);color:#fff;border:0;border-radius:8px;padding:10px 14px;font-weight:600;cursor:pointer}
@@ -63,7 +64,7 @@ html,body{overflow:hidden;background:#111}
 
 <script type="module">
 import { onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { statusRef, settingsRef, watchAccount, signIn, signInMessage, paint, DEFAULT_STATUS, hashPin, effectiveStatus } from "./sign-core.js";
+import { statusRef, settingsRef, watchAccount, signIn, signInMessage, paint, DEFAULT_STATUS, hashPin, effectiveStatus, onPictures } from "./sign-core.js";
 
 const $ = id => document.getElementById(id);
 // Inside the tablet app, the app provides window.DoorSignApp and handles fullscreen itself.
@@ -73,9 +74,12 @@ let status = { ...DEFAULT_STATUS }, settings = {}, pinHash = null;
 // Shows the manual status, or a scheduled one while its time window is running.
 function draw() {
   const shown = effectiveStatus(status, settings, new Date()).status;
-  paint($("sign"), shown);
+  paint($("sign"), shown, { name: settings.nameTag || "" });
   $("clock").style.setProperty("--s-fg", shown.fg || "#fff");
+  $("clock").classList.toggle("shadowed", !!shown.shadow);
 }
+// A background picture or the company logo arriving redraws the sign.
+onPictures(() => { if (loaded) draw(); });
 function tick() { $("clock").textContent = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
 // Wait for the real status before drawing, so the sign never flashes a placeholder first.
 let loaded = false;

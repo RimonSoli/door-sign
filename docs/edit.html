@@ -12,96 +12,140 @@
 <meta name="apple-mobile-web-app-title" content="Door Sign">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#eef0ec">
-<title>Edit Door Sign</title>
+<title>Door Sign</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Fraunces:opsz,wght@9..144,600&family=Caveat:wght@700&family=Bebas+Neue&family=Pacifico&family=Space+Mono:wght@700&family=Archivo+Black&display=swap">
 <link rel="stylesheet" href="sign.css">
 <style>
-main{max-width:1100px;margin:0 auto;padding-inline:16px;padding-block:calc(env(safe-area-inset-top,0px) + 20px) calc(env(safe-area-inset-bottom,0px) + 48px)}
-.top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px 16px;margin-bottom:16px}
-.top h1{margin:0;font-size:1.6rem;font-weight:800;letter-spacing:-.01em}
-.top .who{font-size:.85rem;color:var(--muted);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.linkbtn{background:none;border:0;color:var(--accent);font-weight:600;cursor:pointer;padding:4px 0;text-decoration:underline}
-.grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;align-items:start}
-@media (max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
-.preview-wrap{position:sticky;top:calc(env(safe-area-inset-top,0px) + 12px);display:flex;flex-direction:column;gap:10px;z-index:1}
-@media (max-width:820px){.preview-wrap{position:static}}
-.preview{aspect-ratio:16/10;max-width:100%;border-radius:14px;border:8px solid #222;box-shadow:0 8px 30px rgba(0,0,0,.18);transition:border-color .25s}
-/* Border alert: red = changes not on the sign yet, green = just sent to the sign. */
-.preview.pending{border-color:#d0362a;box-shadow:0 0 0 3px rgba(208,54,42,.25),0 8px 30px rgba(0,0,0,.18)}
-.preview.saved{border-color:#2e9d5b;box-shadow:0 0 0 3px rgba(46,157,91,.25),0 8px 30px rgba(0,0,0,.18)}
-.diff.saved{color:#237a47;font-weight:600}
-.diff.sched{color:var(--fg)}
+:root{--glow:#1fc46b}
+body.modal{overflow:hidden}
+.wrap{max-width:1100px;margin:0 auto;padding-inline:16px}
+
+/* Top bar: stays put while the buttons scroll underneath */
+.bar{position:sticky;top:0;z-index:6;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
+.bar .wrap{display:flex;gap:8px;align-items:center;padding-block:10px}
+.bar .bigbtn{flex:1 1 0;min-width:0}
+.bigbtn{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:12px 10px;font-weight:700;font-size:1rem;cursor:pointer;color:var(--fg);
+  display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.bigbtn:hover{border-color:var(--accent)}
+.bigbtn svg{width:18px;height:18px;flex:none}
+.bigbtn.dark{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+
+/* Main page: one tap sends a status to the door */
+.home{padding-block:14px calc(env(safe-area-inset-bottom,0px) + 40px)}
+.hint{font-size:.85rem;color:var(--muted);margin:0 0 12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,calc(50% - 6px)),1fr));gap:18px 12px}
+.card{min-width:0;display:flex;flex-direction:column;gap:6px;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.tile{display:flex;width:100%;aspect-ratio:16/10;border:0;padding:0;margin:0;border-radius:12px;cursor:pointer;font:inherit;
+  box-shadow:0 0 0 1px rgba(0,0,0,.12),0 2px 8px rgba(0,0,0,.12);transition:box-shadow .25s,transform .12s}
+.tile:active{transform:scale(.97)}
+.tile .s-text{font-size:clamp(.85rem,11cqi,2.4rem);max-width:90%}
+.tile .s-emoji{font-size:clamp(1.1rem,15cqi,3.4rem)}
+.tile .s-sub{font-size:clamp(.62rem,5.4cqi,1.1rem)}
+/* The status on the door glows around its edge */
+.tile.on{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--glow),0 0 22px 8px color-mix(in srgb,var(--glow) 60%,transparent);animation:glow 2.4s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--glow),0 0 34px 14px color-mix(in srgb,var(--glow) 45%,transparent)}}
+@media (prefers-reduced-motion:reduce){.tile.on{animation:none}}
+.tile.sending{opacity:.7}
+.foot{display:flex;align-items:center;gap:8px;min-height:30px}
+.on-tag{font-size:.78rem;font-weight:700;color:#14864a;display:none;align-items:center;gap:5px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.on-tag::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--glow);flex:none}
+.card.is-on .on-tag{display:flex}
+.mini{margin-left:auto;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:5px 12px;font-size:.85rem;font-weight:600;cursor:pointer;color:var(--fg)}
+.mini:hover{border-color:var(--accent)}
+.empty{color:var(--muted);text-align:center;padding:40px 0}
+
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 18px);transform:translate(-50%,20px);opacity:0;z-index:40;
+  background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:999px;font-weight:600;font-size:.92rem;transition:opacity .2s,transform .2s;pointer-events:none;max-width:calc(100% - 32px);text-align:center}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast.err{background:var(--danger);color:#fff}
+body.modal .toast{bottom:calc(env(safe-area-inset-bottom,0px) + 86px)}
+
+/* Pop-ups */
+.sheet{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;overscroll-behavior:contain}
+.sheet-head{flex:none;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 10px) 16px 10px;border-bottom:1px solid var(--line);background:var(--surface)}
+.sheet-head h2{margin:0;font-size:1.15rem;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sheet-body{flex:1 1 auto;overflow:auto;-webkit-overflow-scrolling:touch}
+.sheet-body .wrap{padding-block:16px calc(env(safe-area-inset-bottom,0px) + 110px);max-width:860px}
+.sheet-foot{flex:none;display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 16px calc(env(safe-area-inset-bottom,0px) + 10px);border-top:1px solid var(--line);background:var(--surface)}
+.sheet-foot .msg{flex-basis:100%;text-align:center}
+.sheet-foot .msg:empty{display:none}
+.dim{position:fixed;inset:0;z-index:30;background:rgba(20,24,21,.45);display:grid;align-items:end;justify-items:center}
+@media (min-width:700px){.dim{align-items:center}}
+.dialog{background:var(--surface);width:min(520px,100%);border-radius:18px 18px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom,0px) + 16px);display:flex;flex-direction:column;gap:12px;box-shadow:0 -10px 40px rgba(0,0,0,.25)}
+@media (min-width:700px){.dialog{border-radius:18px}}
+.dialog h3{margin:0;font-size:1.1rem}
+.dialog .sign{aspect-ratio:16/10;border-radius:10px;box-shadow:0 0 0 1px rgba(0,0,0,.12)}
+
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:var(--radius);padding:10px 16px;cursor:pointer;font-weight:600;color:var(--fg)}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.btn.danger{color:var(--danger)}
+.btn.danger.confirm{background:var(--danger);color:#fff;border-color:var(--danger)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.grow{flex:1 1 0}
+.linkbtn{background:none;border:0;color:var(--accent);font-weight:600;cursor:pointer;padding:6px 0;text-decoration:underline;font-size:inherit}
+.iconbtn{border:0;background:none;padding:8px;margin:-4px;border-radius:8px;cursor:pointer;color:var(--fg);display:flex;align-items:center;gap:4px;font-weight:600}
+.iconbtn svg{width:22px;height:22px}
+
 .tag{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
-.diff{font-size:.85rem;color:var(--muted)}
-.diff.pending{color:var(--danger);font-weight:600}
-.panel{display:flex;flex-direction:column;gap:22px}
-fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;min-width:0}
-legend{padding:0;margin-bottom:8px}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 13px;cursor:pointer;display:flex;gap:6px;align-items:center}
-.chip:hover{border-color:var(--accent)}
-.chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
-/* Statuses: a 2-across grid of mini signs */
-.status-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.status-list:empty{display:none}
-.thumb-wrap{position:relative;min-width:0;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
-.thumb{display:flex;width:100%;aspect-ratio:16/10;border:0;padding:0;margin:0;border-radius:10px;cursor:pointer;
-  box-shadow:0 0 0 1px rgba(0,0,0,.12),0 2px 8px rgba(0,0,0,.12);font:inherit;transition:box-shadow .15s,transform .15s}
-.thumb:hover{transform:translateY(-1px)}
-.thumb[aria-pressed="true"]{box-shadow:0 0 0 3px var(--surface),0 0 0 6px var(--accent),0 2px 8px rgba(0,0,0,.12)}
-.thumb .s-sub{display:none}
-.thumb .s-text{font-size:clamp(.85rem,12cqi,2.4rem);max-width:90%}
-.thumb .s-emoji{font-size:clamp(1.1rem,17cqi,3.4rem)}
-.thumb-x{position:absolute;top:-8px;right:-8px;z-index:2;min-width:28px;height:28px;padding:0 8px;border-radius:999px;border:1px solid var(--line);
-  background:var(--surface);color:var(--muted);font-size:1rem;line-height:1;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.18)}
-.thumb-x:hover{color:var(--danger);border-color:var(--danger)}
-.thumb-x.confirm{background:var(--danger);color:#fff;border-color:var(--danger);font-size:.8rem;font-weight:700}
-.swb{width:46px;height:34px;border-radius:8px;border:1px solid var(--line);box-shadow:inset 0 0 0 2px var(--surface);padding:0;cursor:pointer;flex:none}
-.list-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:4px}
-.list-tools .sub-tag{margin-top:0}
-.chip-wrap{display:inline-flex;align-items:stretch}
-.chip-wrap .chip{border-top-right-radius:0;border-bottom-right-radius:0;border-right:0}
-.chip-x{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:0 999px 999px 0;padding:0 11px 0 9px;cursor:pointer;font-size:1rem;line-height:1}
-.chip-x:hover{color:var(--danger);border-color:var(--danger)}
-.chip-x.confirm{background:var(--danger);color:#fff;border-color:var(--danger);font-size:.8rem;font-weight:700;padding:0 12px}
-.chip-wrap .chip[aria-pressed="true"]+.chip-x{border-color:var(--accent)}
-.sub-tag{font-size:.75rem;color:var(--muted);margin-top:4px}
+.msg{font-size:.9rem;color:var(--muted)}
+.msg.err{color:var(--danger)}
+.msg.ok{color:#237a47;font-weight:600}
+section.set{display:flex;flex-direction:column;gap:10px;padding:18px 0;border-bottom:1px solid var(--line)}
+section.set:first-child{padding-top:0}
+section.set:last-child{border-bottom:0}
+section.set h3{margin:0;font-size:1rem}
 label.f{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--muted)}
 input[type=text],input[type=email],input[type=password]{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;font-size:1rem;color:var(--fg);width:100%}
-.row{display:flex;gap:10px;flex-wrap:wrap}
+select,input[type=time],input[type=date]{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:9px 10px;font-size:1rem;color:var(--fg);width:100%}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
 .row > *{flex:1 1 140px;min-width:0}
+.row > .btn{flex:0 0 auto}
+
+/* Edit statuses: the list */
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(190px,calc(50% - 5px)),1fr));gap:10px}
+.thumb{display:flex;width:100%;aspect-ratio:16/10;border:0;padding:0;border-radius:10px;cursor:pointer;font:inherit;box-shadow:0 0 0 1px rgba(0,0,0,.12),0 2px 8px rgba(0,0,0,.12)}
+.thumb .s-sub{display:none}
+.thumb .s-text{font-size:clamp(.85rem,12cqi,2.2rem);max-width:90%}
+.thumb .s-emoji{font-size:clamp(1.1rem,16cqi,3rem)}
+.add-tile{aspect-ratio:16/10;border:2px dashed var(--line);border-radius:10px;background:none;cursor:pointer;color:var(--accent);font-weight:700;font-size:1rem}
+.add-tile:hover{border-color:var(--accent)}
+
+/* Edit statuses: one status in detail */
+.detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+@media (max-width:760px){.detail{grid-template-columns:minmax(0,1fr)}}
+.pv-wrap{position:sticky;top:0;z-index:2;background:var(--bg);padding-bottom:8px;display:flex;flex-direction:column;gap:6px}
+.preview{aspect-ratio:16/10;border-radius:12px;border:6px solid #222;box-shadow:0 6px 24px rgba(0,0,0,.16)}
+.fields{display:flex;flex-direction:column;gap:20px}
+fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;min-width:0}
+legend{padding:0;margin-bottom:8px}
 .emojis{display:grid;grid-template-columns:repeat(auto-fill,minmax(42px,1fr));gap:6px}
 .emojis button{font-size:1.4rem;padding:6px 0;border:1px solid var(--line);background:var(--surface);border-radius:8px;cursor:pointer}
 .emojis button[aria-pressed="true"],.fonts button[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent) inset}
 .fonts{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px}
 .fonts button{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:10px;font-size:1.25rem;cursor:pointer;text-align:left;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.custom{display:flex;gap:16px;flex-wrap:wrap;font-size:.85rem;color:var(--muted)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;align-self:flex-start;flex-wrap:wrap}
+.seg button{border:0;background:var(--surface);padding:8px 14px;cursor:pointer;font-weight:600;color:var(--fg)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
+.custom{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:.88rem;color:var(--muted)}
 .custom label{display:flex;align-items:center;gap:8px}
-.custom label.off{opacity:.45}
-input[type=color]{width:42px;height:32px;border:1px solid var(--line);border-radius:6px;padding:2px;background:var(--surface)}
-.photo-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.photo-row img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
-.btn{border:1px solid var(--line);background:var(--surface);border-radius:var(--radius);padding:10px 16px;cursor:pointer;font-weight:600;color:var(--fg)}
-.btn:hover{border-color:var(--accent)}
-.btn.primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-size:1.05rem;padding:13px 20px}
-.btn:disabled{opacity:.5;cursor:default}
-.actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.actions .msg{flex-basis:100%}
-@media (max-width:820px){
-  /* Phone: pin the save controls to the bottom of the screen. */
-  .actions{position:fixed;left:0;right:0;bottom:0;z-index:5;gap:8px;
-    padding:10px 16px calc(env(safe-area-inset-bottom,0px) + 10px);
-    background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -6px 20px rgba(0,0,0,.12)}
-  .actions{align-items:stretch}
-  .actions .btn{padding:10px 12px;font-size:.92rem;line-height:1.2}
-  .actions .btn.primary{flex:1 1 100%;font-size:1.05rem;padding:12px 16px}
-  .actions .btn:not(.primary){flex:1 1 0;min-width:0}
-  .actions .msg{text-align:center}
-  .actions .msg:empty{display:none}
-  main{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 150px)}
-}
-.msg{font-size:.9rem;color:var(--muted)}
+.swb{width:46px;height:34px;border-radius:8px;border:1px solid var(--line);box-shadow:inset 0 0 0 2px var(--surface);padding:0;cursor:pointer;flex:none}
+.pic-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pic-row img{width:96px;aspect-ratio:16/10;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.switch{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;cursor:pointer}
+.switch span b{display:block;font-weight:600;color:var(--fg)}
+.switch span small{color:var(--muted);font-size:.82rem}
+.switch input{appearance:none;-webkit-appearance:none;width:46px;height:28px;border-radius:999px;background:#c9cec7;position:relative;flex:none;cursor:pointer;transition:background .2s;margin:0}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+.switch input:checked{background:var(--accent)}
+.switch input:checked::after{transform:translateX(18px)}
+.switch input:disabled{opacity:.5}
+
+/* Settings */
+.logo-box{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.logo-box .logo-img{height:56px;max-width:180px;object-fit:contain;background:repeating-conic-gradient(#e4e7e2 0 25%,#fff 0 50%) 0 0/14px 14px;border:1px solid var(--line);border-radius:8px;padding:4px}
 .sched-list{display:flex;flex-direction:column;gap:8px}
 .sched-list:empty{display:none}
 .sched-item{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:8px 8px 8px 12px}
@@ -109,29 +153,26 @@ input[type=color]{width:42px;height:32px;border:1px solid var(--line);border-rad
 .sched-item .what b{display:block;font-weight:600}
 .sched-item .what span{font-size:.85rem;color:var(--muted)}
 .sched-item .now{font-size:.75rem;font-weight:700;color:#fff;background:#2e9d5b;border-radius:999px;padding:2px 8px;white-space:nowrap}
-.sched-item .chip-x{border-radius:8px;padding:8px 11px;align-self:stretch}
+.chip-x{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:8px;padding:8px 11px;cursor:pointer;font-size:1rem;line-height:1;align-self:stretch}
+.chip-x:hover{color:var(--danger);border-color:var(--danger)}
+.chip-x.confirm{background:var(--danger);color:#fff;border-color:var(--danger);font-size:.8rem;font-weight:700;padding:0 12px}
 .sched-add{display:flex;flex-direction:column;gap:10px;border:1px dashed var(--line);border-radius:var(--radius);padding:12px}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;align-self:flex-start;flex-wrap:wrap}
-.seg button{border:0;background:var(--surface);padding:8px 14px;cursor:pointer;font-weight:600;color:var(--fg)}
-.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg)}
 .days{display:flex;flex-wrap:wrap;gap:6px}
 .days button{width:44px;padding:7px 0;border:1px solid var(--line);background:var(--surface);border-radius:8px;cursor:pointer;font-weight:600;font-size:.85rem;color:var(--fg)}
 .days button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
-select,input[type=time],input[type=date]{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:9px 10px;font-size:1rem;color:var(--fg);width:100%}
-.msg.err{color:var(--danger)}
-.pin-row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
-.pin-row label.f{flex:0 1 150px}
 .pin-row input{letter-spacing:.4em;font-variant-numeric:tabular-nums}
 .lock-state b{color:var(--fg)}
+
 .login{max-width:380px;margin:12vh auto 0;display:flex;flex-direction:column;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:24px}
 .login h1{margin:0;font-size:1.4rem}
+.login .btn{padding:13px 16px;font-size:1.05rem}
 </style>
 </head>
 <body>
-<main>
-  <!-- Sign-in -->
+<!-- Sign-in -->
+<div class="wrap">
   <form class="login" id="loginForm" hidden>
-    <h1>Edit Door Sign</h1>
+    <h1>Door Sign</h1>
     <label class="f" for="email">Email
       <input type="email" id="email" autocomplete="username" required>
     </label>
@@ -141,137 +182,243 @@ select,input[type=time],input[type=date]{background:var(--surface);border:1px so
     <button type="submit" class="btn primary" id="loginBtn">Sign in</button>
     <span class="msg" id="loginMsg"></span>
   </form>
+</div>
 
-  <!-- Editor -->
-  <div id="editor" hidden>
-    <div class="top">
-      <h1>Door Sign</h1>
-      <div class="who"><span id="whoText"></span><a class="linkbtn" href="index.html" id="signLink">Open sign view</a><button type="button" class="btn" id="appBtn" hidden></button><button type="button" class="linkbtn" id="logout">Sign out</button></div>
+<!-- Main page: the status buttons -->
+<div id="home" hidden>
+  <div class="bar">
+    <div class="wrap">
+      <button type="button" class="bigbtn" id="openEdit">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+        Edit statuses</button>
+      <button type="button" class="bigbtn" id="openSettings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z"/></svg>
+        Settings</button>
+      <button type="button" class="bigbtn dark" id="backToSign" hidden>Back to sign</button>
     </div>
-    <div class="grid">
-      <div class="preview-wrap">
-        <span class="tag">Preview</span>
-        <div class="sign preview" id="preview"></div>
-        <span class="diff" id="diff"></span>
-        <!-- Save controls live with the preview: they stay in view beside the
-             form on wide screens and pin to the bottom of the screen on phones. -->
-        <div class="actions" id="actions">
-          <button type="submit" form="form" class="btn primary" id="save">Update sign</button>
-          <span class="msg" id="saveMsg" role="status"></span>
-        </div>
+  </div>
+  <div class="wrap home">
+    <p class="hint" id="hint">Tap a status to put it on your door. Press and hold to move it.</p>
+    <div class="cards" id="cards"></div>
+    <p class="empty" id="empty" hidden>No statuses yet. Tap <b>Edit statuses</b> to make one.</p>
+  </div>
+</div>
+
+<!-- Quick edit: the second line only -->
+<div class="dim" id="quick" hidden>
+  <form class="dialog" id="quickForm" role="dialog" aria-modal="true" aria-labelledby="quickTitle" autocomplete="off">
+    <h3 id="quickTitle">Second line</h3>
+    <div class="sign" id="quickPrev"></div>
+    <label class="f" for="quickSub">Second line (leave empty for none)
+      <input type="text" id="quickSub" maxlength="90" placeholder="e.g. Back at 2:30 PM" enterkeyhint="done">
+    </label>
+    <span class="msg" id="quickNote"></span>
+    <div class="row">
+      <button type="button" class="btn grow" id="quickCancel">Cancel</button>
+      <button type="submit" class="btn primary grow" id="quickSave">Save</button>
+    </div>
+  </form>
+</div>
+
+<!-- Edit statuses -->
+<div class="sheet" id="editSheet" hidden role="dialog" aria-modal="true" aria-labelledby="editTitle">
+  <div class="sheet-head">
+    <button type="button" class="iconbtn" id="editBack" hidden aria-label="All statuses">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
+    <h2 id="editTitle">Edit statuses</h2>
+    <button type="button" class="btn" id="editClose">Done</button>
+  </div>
+  <div class="sheet-body" id="editBody">
+    <div class="wrap">
+      <!-- All statuses -->
+      <div id="listView">
+        <p class="hint">Tap a status to change it.</p>
+        <div class="thumbs" id="thumbs"></div>
       </div>
-
-      <form class="panel" id="form" autocomplete="off">
-        <fieldset>
-          <legend class="tag">Statuses</legend>
-          <span class="sub-tag" style="margin-top:-4px">Tap a status to use it. Press and hold to drag it to a new spot.</span>
-          <div class="status-list" id="statusList"></div>
-          <span class="msg" id="listEmpty" hidden>No statuses yet. Tap Start new status to make one.</span>
-          <div class="list-tools">
-            <button type="button" class="btn" id="statusBtn">+ Start new status</button>
-            <span class="sub-tag" id="editingTag"></span>
+      <!-- One status -->
+      <form id="detailView" hidden autocomplete="off">
+        <div class="detail">
+          <div class="pv-wrap">
+            <span class="tag">How it looks on the door</span>
+            <div class="sign preview" id="preview"></div>
           </div>
-          <span class="msg" id="presetMsg" role="status"></span>
-        </fieldset>
-
-        <fieldset>
-          <legend class="tag">Message</legend>
-          <label class="f" for="text">Main text
-            <input type="text" id="text" maxlength="60" placeholder="e.g. In a meeting">
-          </label>
-          <label class="f" for="sub">Second line (optional)
-            <input type="text" id="sub" maxlength="90" placeholder="e.g. Back at 2:30 PM">
-          </label>
-        </fieldset>
-
-        <fieldset>
-          <legend class="tag">Emoji</legend>
-          <div class="emojis" id="emojis"></div>
-          <div class="row">
-            <label class="f" for="emojiCustom">Or type any emoji
-              <input type="text" id="emojiCustom" maxlength="8" placeholder="Paste or type an emoji">
-            </label>
-          </div>
-        </fieldset>
-
-        <fieldset>
-          <legend class="tag">Font</legend>
-          <div class="fonts" id="fonts"></div>
-        </fieldset>
-
-        <fieldset>
-          <legend class="tag">Colors</legend>
-          <div class="custom">
-            <label>Background <button type="button" class="swb" id="bgSw" aria-label="Background color. Tap to change."></button></label>
-            <label for="gradOn"><input type="checkbox" id="gradOn"> Gradient</label>
-            <label id="bg2Label">Blends into <button type="button" class="swb" id="bg2Sw" aria-label="Second gradient color. Tap to change."></button></label>
-            <label>Text <button type="button" class="swb" id="fgSw" aria-label="Text color. Tap to change."></button></label>
-          </div>
-        </fieldset>
-
-        <fieldset>
-          <legend class="tag">Photo</legend>
-          <div class="photo-row">
-            <img id="photoThumb" alt="Current photo" hidden>
-            <label class="btn" for="photoInput" id="photoPick">Add photo</label>
-            <input type="file" id="photoInput" accept="image/*" hidden>
-            <button type="button" class="btn" id="photoRemove" hidden>Remove photo</button>
-            <span class="msg" id="photoMsg"></span>
-          </div>
-        </fieldset>
-
-        <fieldset id="schedSet">
-          <legend class="tag">Automatic schedule</legend>
-          <span class="msg">Show a status on its own at set times. When the time is up, the sign goes back to the status you last sent with Update sign.</span>
-          <div class="sched-list" id="schedList"></div>
-          <div class="sched-add">
-            <label class="f" for="schedStatus">Status
-              <select id="schedStatus"></select>
-            </label>
-            <div class="seg" role="group" aria-label="Kind of schedule">
-              <button type="button" id="kindDaily" aria-pressed="true">Daily times</button>
-              <button type="button" id="kindDates" aria-pressed="false">Date range</button>
-            </div>
-            <div id="dailyFields" class="sched-add" style="border:0;padding:0">
-              <div class="row">
-                <label class="f" for="schedFrom">From<input type="time" id="schedFrom" value="08:00"></label>
-                <label class="f" for="schedTo">Until<input type="time" id="schedTo" value="08:30"></label>
+          <div class="fields">
+            <fieldset>
+              <legend class="tag">Message</legend>
+              <label class="f" for="text">Main text
+                <input type="text" id="text" maxlength="60" placeholder="e.g. In a meeting">
+              </label>
+              <label class="f" for="sub">Second line (optional)
+                <input type="text" id="sub" maxlength="90" placeholder="e.g. Back at 2:30 PM">
+              </label>
+            </fieldset>
+            <fieldset>
+              <legend class="tag">Emoji</legend>
+              <div class="emojis" id="emojis"></div>
+              <label class="f" for="emojiCustom">Or type any emoji
+                <input type="text" id="emojiCustom" maxlength="8" placeholder="Paste or type an emoji">
+              </label>
+            </fieldset>
+            <fieldset>
+              <legend class="tag">Font</legend>
+              <div class="fonts" id="fonts"></div>
+            </fieldset>
+            <fieldset>
+              <legend class="tag">Background</legend>
+              <div class="seg" role="group" aria-label="Background">
+                <button type="button" data-bgm="color" aria-pressed="true">Color</button>
+                <button type="button" data-bgm="gradient" aria-pressed="false">Gradient</button>
+                <button type="button" data-bgm="picture" aria-pressed="false">Picture</button>
               </div>
-              <div class="days" id="schedDays" role="group" aria-label="Days"></div>
-            </div>
-            <div id="dateFields" class="row" hidden>
-              <label class="f" for="schedStart">First day<input type="date" id="schedStart"></label>
-              <label class="f" for="schedEnd">Last day<input type="date" id="schedEnd"></label>
-            </div>
-            <div><button type="button" class="btn" id="schedAdd">Add schedule</button></div>
-            <span class="msg" id="schedMsg" role="status"></span>
+              <div class="custom" id="bgColors">
+                <label>Color <button type="button" class="swb" id="bgSw" aria-label="Background color. Tap to change."></button></label>
+                <label id="bg2Label">Blends into <button type="button" class="swb" id="bg2Sw" aria-label="Second gradient color. Tap to change."></button></label>
+              </div>
+              <div class="pic-row" id="picRow" hidden>
+                <img id="picThumb" alt="Background picture" hidden>
+                <label class="btn" for="picInput" id="picPick">Choose picture</label>
+                <input type="file" id="picInput" accept="image/*" hidden>
+                <span class="msg" id="picMsg">Fills the whole sign. It's shrunk to fit the tablet.</span>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend class="tag">Text</legend>
+              <div class="custom">
+                <label>Text color <button type="button" class="swb" id="fgSw" aria-label="Text color. Tap to change."></button></label>
+              </div>
+              <label class="switch" for="shadowOn"><span><b>Text shadow</b><small>Helps the words stand out, especially on pictures.</small></span><input type="checkbox" id="shadowOn"></label>
+              <label class="switch" for="logoOn"><span><b>Company logo</b><small id="logoHint">Shows the logo in the top left corner.</small></span><input type="checkbox" id="logoOn"></label>
+            </fieldset>
           </div>
-        </fieldset>
-
-
-        <fieldset>
-          <legend class="tag">Tablet lock code</legend>
-          <span class="msg lock-state" id="lockState">Checking…</span>
-          <div class="pin-row">
-            <label class="f" for="pin1">New 4-digit code
-              <input type="password" id="pin1" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="new-password">
-            </label>
-            <label class="f" for="pin2">Type it again
-              <input type="password" id="pin2" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="new-password">
-            </label>
-            <button type="button" class="btn" id="pinSave">Set code</button>
-            <button type="button" class="btn" id="pinClear" hidden>Remove lock</button>
-          </div>
-          <span class="msg" id="pinMsg"></span>
-        </fieldset>
+        </div>
       </form>
     </div>
   </div>
-</main>
+  <div class="sheet-foot" id="detailFoot" hidden>
+    <button type="button" class="btn danger" id="delBtn">Delete</button>
+    <button type="button" class="btn grow" id="cancelBtn">Cancel</button>
+    <button type="button" class="btn primary grow" id="saveBtn">Save</button>
+    <span class="msg" id="detailMsg" role="status"></span>
+  </div>
+</div>
+
+<!-- Unsaved changes -->
+<div class="dim" id="unsaved" hidden>
+  <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="unsavedTitle">
+    <h3 id="unsavedTitle">Save your changes?</h3>
+    <span class="msg">You changed this status but haven't saved it yet.</span>
+    <div class="row">
+      <button type="button" class="btn grow" id="unsavedDiscard">Discard</button>
+      <button type="button" class="btn primary grow" id="unsavedSave">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Settings -->
+<div class="sheet" id="setSheet" hidden role="dialog" aria-modal="true" aria-labelledby="setTitle">
+  <div class="sheet-head">
+    <h2 id="setTitle">Settings</h2>
+    <button type="button" class="btn" id="setClose">Done</button>
+  </div>
+  <div class="sheet-body">
+    <div class="wrap">
+      <section class="set">
+        <h3>Name tag</h3>
+        <span class="msg">Shown in the top right corner of your door sign.</span>
+        <div class="row">
+          <label class="f" for="nameTag">Name
+            <input type="text" id="nameTag" maxlength="40" placeholder="e.g. Rimon Fares" enterkeyhint="done">
+          </label>
+          <button type="button" class="btn" id="nameSave">Save</button>
+        </div>
+        <span class="msg" id="nameMsg" role="status"></span>
+      </section>
+
+      <section class="set">
+        <h3>Company logo</h3>
+        <div class="logo-box">
+          <img class="logo-img" id="logoImg" alt="Company logo" hidden>
+          <span class="msg" id="logoState"></span>
+        </div>
+        <div class="row" id="logoTools" hidden>
+          <label class="btn" for="logoInput" id="logoPick">Upload logo</label>
+          <input type="file" id="logoInput" accept="image/*" hidden>
+          <button type="button" class="btn danger" id="logoRemove" hidden>Remove logo</button>
+        </div>
+        <span class="msg" id="logoMsg" role="status"></span>
+      </section>
+
+      <section class="set" id="schedSet">
+        <h3>Automatic schedule</h3>
+        <span class="msg">Show a status on its own at set times. When the time is up, the door goes back to the status you last tapped.</span>
+        <div class="sched-list" id="schedList"></div>
+        <div class="sched-add">
+          <label class="f" for="schedStatus">Status
+            <select id="schedStatus"></select>
+          </label>
+          <div class="seg" role="group" aria-label="Kind of schedule">
+            <button type="button" id="kindDaily" aria-pressed="true">Daily times</button>
+            <button type="button" id="kindDates" aria-pressed="false">Date range</button>
+          </div>
+          <div id="dailyFields" class="sched-add" style="border:0;padding:0">
+            <div class="row">
+              <label class="f" for="schedFrom">From<input type="time" id="schedFrom" value="08:00"></label>
+              <label class="f" for="schedTo">Until<input type="time" id="schedTo" value="08:30"></label>
+            </div>
+            <div class="days" id="schedDays" role="group" aria-label="Days"></div>
+          </div>
+          <div id="dateFields" class="row" hidden>
+            <label class="f" for="schedStart">First day<input type="date" id="schedStart"></label>
+            <label class="f" for="schedEnd">Last day<input type="date" id="schedEnd"></label>
+          </div>
+          <div><button type="button" class="btn" id="schedAdd">Add schedule</button></div>
+          <span class="msg" id="schedMsg" role="status"></span>
+        </div>
+      </section>
+
+      <section class="set">
+        <h3>Tablet lock code</h3>
+        <span class="msg lock-state" id="lockState">Checking…</span>
+        <div class="row pin-row">
+          <label class="f" for="pin1">New 4-digit code
+            <input type="password" id="pin1" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="new-password">
+          </label>
+          <label class="f" for="pin2">Type it again
+            <input type="password" id="pin2" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="new-password">
+          </label>
+        </div>
+        <div class="row">
+          <button type="button" class="btn" id="pinSave">Set code</button>
+          <button type="button" class="btn danger" id="pinClear" hidden>Remove lock</button>
+        </div>
+        <span class="msg" id="pinMsg"></span>
+      </section>
+
+      <section class="set">
+        <h3>Tablet screen hours</h3>
+        <span class="msg">The times the tablet screen turns on and off are set on the tablet itself: press Back, enter the lock code, then choose <b>Screen schedule</b>.</span>
+      </section>
+
+      <section class="set">
+        <h3>Account</h3>
+        <span class="msg" id="whoText"></span>
+        <div class="row">
+          <a class="btn" href="index.html" id="signLink" style="text-decoration:none;text-align:center">Open sign view</a>
+          <button type="button" class="btn" id="appBtn" hidden>App settings</button>
+          <button type="button" class="btn danger" id="logout">Sign out</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script type="module">
 import { onSnapshot, setDoc, deleteField } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { statusRef, settingsRef, watchAccount, signIn, signOutNow, signInMessage, PRESETS, FONTS, DEFAULT_STATUS, paint, esc, hashPin, safeColor, effectiveStatus, activeWindow } from "./sign-core.js";
+import { statusRef, settingsRef, watchAccount, signIn, signOutNow, signInMessage, FONTS, DEFAULT_STATUS, paint, esc, hashPin,
+  safeColor, effectiveStatus, onPictures, pictureUrl, pictureIds, savePicture, deletePicture, logoUrl, saveLogo, shrinkPicture,
+  OWNER_EMAIL, LOOK, lookOf, sameLook, newStatusId, starterStatuses, doorStatusId, doorBody } from "./sign-core.js";
 import { createColorPicker } from "./color-picker.js";
 import { makeReorderable } from "./reorder.js";
 
@@ -282,56 +429,57 @@ const appBridge = typeof window.DoorSignApp !== "undefined" ? window.DoorSignApp
 let appMode = "";
 try { appMode = appBridge ? String(appBridge.mode()) : ""; } catch (e) {}
 const inTablet = appMode === "display", inPhone = appMode === "remote";
-if (appBridge) {
-  $("signLink").hidden = true;
-  const b = $("appBtn"); b.hidden = false;
-  b.textContent = inTablet ? "Back to sign" : "App settings";
-  b.onclick = () => { try { inTablet ? appBridge.doneEditing() : appBridge.openMenu(); } catch (e) {} };
-}
+if (appBridge) $("signLink").hidden = true;
+if (inTablet) { $("backToSign").hidden = false; $("backToSign").onclick = () => { try { appBridge.doneEditing(); } catch (e) {} }; }
+if (inPhone) { $("appBtn").hidden = false; $("appBtn").onclick = () => { try { appBridge.openMenu(); } catch (e) {} }; }
+/** On the tablet, go back to the sign shortly after something new was sent to the door. */
+const backToSignSoon = () => { if (inTablet) { try { appBridge.saved(); } catch (e) {} } };
 
 const EMOJIS = ["👋","🤝","🥪","☕","🚻","🏖️","✈️","📞","💻","🎧","🔕","⏰","🌙","🤒","🏃","🚗","🎉","📚","🙏","⛔","✅","❤️","🍕","😊"];
-
-let live = null, draft = { ...DEFAULT_STATUS }, dirty = false, pinHash = null, unsubs = [];
-/* One list of statuses, all editable. activeId = the status being edited (null = a new one). */
-let statuses = [], activeId = null, newMode = false, touched = false, migrating = false;
-let schedules = [], justSaved = false;
 const MAX_STATUSES = 50;
+
+let user = null, live = null, settings = {}, statuses = [], schedules = [], palette = [], pinHash = null, nameTag = "";
+let unsubs = [], migrating = false;
 
 /* ---------- Sign-in ---------- */
 // Everyone signs in with their own account and only ever sees their own sign.
-watchAccount(user => {
-  unsubs.forEach(u => u()); unsubs = [];
-  // Start clean, so nothing from one account shows while another is signing in.
-  live = null; draft = { ...DEFAULT_STATUS }; dirty = false; justSaved = false; pinHash = null;
-  statuses = []; schedules = []; palette = []; activeId = null; newMode = false; touched = false;
-  $("loginForm").hidden = !!user; $("editor").hidden = !user;
-  syncForm(); drawStatuses(); drawSchedules(); render();
-  if (!user) return;
-  $("whoText").textContent = "Signed in as " + (user.email || "you");
+watchAccount(u => {
+  unsubs.forEach(f => f()); unsubs = [];
+  user = u; live = null; settings = {}; statuses = []; schedules = []; palette = []; pinHash = null; nameTag = "";
+  closeAll();
+  $("loginForm").hidden = !!u; $("home").hidden = !u;
+  drawHome(); drawSchedules(); drawLogo();
+  if (!u) return;
+  $("whoText").textContent = "Signed in as " + (u.email || "you");
   unsubs.push(onSnapshot(statusRef, snap => {
     live = snap.exists() ? { ...DEFAULT_STATUS, ...snap.data() } : null;
-    if (!dirty) { draft = { ...(live || DEFAULT_STATUS) }; syncForm(); }
-    render();
-  }, err => { $("diff").textContent = "Can't load the sign right now. Check your connection."; }));
+    drawHome(); drawSchedules();
+  }, () => toast("Can't load your sign right now. Check your connection.", true)));
   unsubs.push(onSnapshot(settingsRef, snap => {
     const d = snap.exists() ? snap.data() : {};
+    settings = d;
     pinHash = d.pinHash || null; drawLockState();
-    if (Array.isArray(d.statuses)) {
-      statuses = d.statuses.filter(p => p && typeof p.id === "string");
-    } else {
-      // First time with the single list: start it with the original statuses plus any saved buttons.
-      statuses = startingList(Array.isArray(d.presets) ? d.presets : []);
+    if (Array.isArray(d.statuses)) statuses = d.statuses.filter(p => p && typeof p.id === "string");
+    else {
+      // A new account (or one from before the single list) starts with the usual statuses plus any saved buttons.
+      statuses = starterStatuses();
+      for (const p of Array.isArray(d.presets) ? d.presets : []) {
+        if (p && typeof p.id === "string" && !statuses.some(x => sameLook(x, p))) statuses.push({ id: p.id, ...lookOf(p) });
+      }
       if (!migrating) {
         migrating = true;
         setDoc(settingsRef, { statuses, presets: deleteField(), updatedAt: new Date().toISOString() }, { merge: true })
           .catch(() => {}).finally(() => { migrating = false; });
       }
     }
-    if (activeId && !statuses.some(p => p.id === activeId)) activeId = null;
     schedules = Array.isArray(d.schedules) ? d.schedules.filter(x => x && typeof x.id === "string") : [];
     palette = Array.isArray(d.palette) ? d.palette.filter(c => typeof c === "string") : [];
+    if (typeof d.nameTag === "string" && d.nameTag !== nameTag) {
+      nameTag = d.nameTag;
+      if (document.activeElement !== $("nameTag")) $("nameTag").value = nameTag;
+    }
     picker.refresh();
-    drawStatuses(); drawSchedules(); render();
+    drawHome(); drawSchedules(); drawThumbs(); drawPreview();
   }, () => {}));
 });
 $("loginForm").onsubmit = async e => {
@@ -343,131 +491,414 @@ $("loginForm").onsubmit = async e => {
 };
 $("logout").onclick = () => signOutNow();
 
-/* ---------- Controls ---------- */
-$("emojis").innerHTML = `<button type="button" data-e="" aria-pressed="false" title="No emoji" style="font-size:.85rem">None</button>` + EMOJIS.map(e => `<button type="button" data-e="${e}" aria-pressed="false">${e}</button>`).join("");
-$("fonts").innerHTML = Object.entries(FONTS).map(([k, f]) => `<button type="button" data-f="${k}" aria-pressed="false" style="font-family:${esc(f.css)};font-weight:${f.w}">${f.name}</button>`).join("");
+// A background picture or the company logo arriving redraws everything that shows it.
+onPictures(() => { drawHome(true); drawThumbs(); drawPreview(); drawLogo(); });
 
-$("emojis").onclick = e => { const b = e.target.closest("[data-e]"); if (!b) return; draft.emoji = b.dataset.e; $("emojiCustom").value = ""; changed(true); };
-$("fonts").onclick = e => { const b = e.target.closest("[data-f]"); if (!b) return; draft.font = b.dataset.f; changed(true); };
-$("text").oninput = e => { draft.text = e.target.value; changed(false); };
-$("sub").oninput = e => { draft.sub = e.target.value; changed(false); };
-$("emojiCustom").oninput = e => { draft.emoji = e.target.value.trim(); changed(false); };
+/* ---------- Messages ---------- */
+let toastT = null;
+function toast(text, err = false, ms = 2600) {
+  const t = $("toast"); t.textContent = text; t.classList.toggle("err", err); t.classList.add("show");
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), ms);
+}
+const failText = err => err && err.code === "permission-denied"
+  ? "This account isn't allowed to change that."
+  : "Couldn't save. Check your connection and try again.";
+
+/* ---------- Saving ---------- */
+async function writeStatuses(list) {
+  statuses = list;
+  await setDoc(settingsRef, { statuses: list, updatedAt: new Date().toISOString() }, { merge: true });
+  cleanPictures();
+}
+/** Sends a status to the door. */
+async function sendToDoor(p) {
+  await setDoc(statusRef, doorBody(p));
+}
+/** True when the door is showing this status because it was tapped (not because of a schedule). */
+function onDoorByTap(id) {
+  if (!live) return false;
+  const eff = effectiveStatus(live, { statuses, schedules }, new Date());
+  if (eff.scheduled) return false;
+  return doorStatusId(live, { statuses, schedules }) === id;
+}
+/** Background pictures no status uses any more are removed, so they don't pile up. */
+let cleaning = false;
+async function cleanPictures() {
+  if (cleaning) return; cleaning = true;
+  try {
+    const keep = new Set(statuses.map(p => p.bgImg).filter(Boolean));
+    if (live && live.bgImg) keep.add(live.bgImg);
+    if (draft && draft.bgImg) keep.add(draft.bgImg);
+    for (const id of pictureIds()) if (!keep.has(id)) await deletePicture(id).catch(() => {});
+  } finally { cleaning = false; }
+}
+
+/* ---------- Main page: one tap sends a status to the door ---------- */
+let redrawLater = false;
+const ro = makeReorderable($("cards"), {
+  items: ".card", idOf: el => el.dataset.id, ignore: ".mini", scroller: window,
+  onDrop: async ids => {
+    const moved = ids.map(id => statuses.find(p => p.id === id)).filter(Boolean);
+    try { await writeStatuses([...moved, ...statuses.filter(p => !ids.includes(p.id))]); toast("New order saved"); }
+    catch (err) { toast(failText(err), true); }
+    if (redrawLater) { redrawLater = false; drawHome(); }
+  }
+});
+
+function drawHome(force = false) {
+  if (ro.active) { redrawLater = true; return; }   // don't redraw under a finger that's dragging
+  const box = $("cards");
+  $("empty").hidden = !user || statuses.length > 0;
+  $("hint").hidden = !statuses.length;
+  const ids = statuses.map(p => p.id).join(",");
+  if (force || box.dataset.ids !== ids) {
+    box.dataset.ids = ids;
+    box.innerHTML = statuses.map(p =>
+      `<div class="card" data-id="${esc(p.id)}">`
+      + `<button type="button" class="tile sign" data-p="${esc(p.id)}" aria-pressed="false"></button>`
+      + `<div class="foot"><span class="on-tag">On the door</span>`
+      + `<button type="button" class="mini" data-q="${esc(p.id)}" aria-label="Edit the second line of ${esc(p.text)}">Edit</button></div>`
+      + `</div>`).join("");
+  }
+  const onId = doorStatusId(live, { statuses, schedules });
+  box.querySelectorAll(".card").forEach(card => {
+    const p = statuses.find(x => x.id === card.dataset.id); if (!p) return;
+    const tile = card.querySelector(".tile");
+    paint(tile, p, { meta: false, animate: false });
+    tile.setAttribute("aria-label", p.text + (p.sub ? ", " + p.sub : "") + (p.id === onId ? " (on the door)" : ""));
+    tile.classList.toggle("on", p.id === onId);
+    tile.setAttribute("aria-pressed", String(p.id === onId));
+    card.classList.toggle("is-on", p.id === onId);
+  });
+}
+
+/* A tap only counts when the finger lifts where it went down; a scroll or a swipe never sends anything. */
+let downAt = null;
+$("cards").addEventListener("pointerdown", e => { downAt = { x: e.clientX, y: e.clientY, moved: false, id: e.pointerId }; });
+addEventListener("pointermove", e => {
+  if (downAt && e.pointerId === downAt.id && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 8) downAt.moved = true;
+}, { passive: true });
+addEventListener("pointercancel", () => { if (downAt) downAt.moved = true; });
+addEventListener("scroll", () => { if (downAt) downAt.moved = true; }, { passive: true });
+
+$("cards").addEventListener("click", async e => {
+  const moved = downAt && downAt.moved; downAt = null;
+  const q = e.target.closest("[data-q]");
+  if (q) { if (!moved) openQuick(q.dataset.q); return; }
+  const tile = e.target.closest("[data-p]"); if (!tile || moved) return;
+  const p = statuses.find(x => x.id === tile.dataset.p); if (!p) return;
+  tile.classList.add("sending");
+  try {
+    await sendToDoor(p);
+    toast(`✓ "${p.text}" is on your door`);
+    backToSignSoon();
+  } catch (err) { toast(failText(err), true); }
+  tile.classList.remove("sending");
+});
+
+/* ---------- Quick edit: the second line only. Nothing reaches the door until Save. ---------- */
+let quickId = null;
+function openQuick(id) {
+  const p = statuses.find(x => x.id === id); if (!p) return;
+  quickId = id;
+  $("quickSub").value = p.sub || "";
+  $("quickNote").textContent = onDoorByTap(id) ? "This status is on your door now. Save updates the door too." : "";
+  drawQuick();
+  showLayer("quick");
+  setTimeout(() => { $("quickSub").focus(); $("quickSub").select(); }, 60);
+}
+function drawQuick() {
+  const p = statuses.find(x => x.id === quickId); if (!p) return;
+  paint($("quickPrev"), { ...p, sub: $("quickSub").value }, { meta: false, animate: false, name: nameTag });
+}
+$("quickSub").oninput = drawQuick;
+$("quickCancel").onclick = () => hideLayer("quick");
+$("quick").addEventListener("click", e => { if (e.target === $("quick")) hideLayer("quick"); });
+$("quickForm").onsubmit = async e => {
+  e.preventDefault();
+  const p = statuses.find(x => x.id === quickId); if (!p) { hideLayer("quick"); return; }
+  const sub = $("quickSub").value.trim();
+  const onDoor = onDoorByTap(p.id);
+  const updated = { ...p, sub };
+  $("quickSave").disabled = true;
+  try {
+    await writeStatuses(statuses.map(x => x.id === p.id ? updated : x));
+    if (onDoor) { await sendToDoor(updated); backToSignSoon(); }
+    hideLayer("quick");
+    toast(onDoor ? "✓ Saved and updated on your door" : "✓ Saved");
+  } catch (err) { toast(failText(err), true); }
+  $("quickSave").disabled = false;
+  drawHome();
+};
+
+/* ---------- Layers (pop-ups) and the Back button ---------- */
+// Each open pop-up adds a step to the browser history, so Back (Android) or a swipe back (iPhone) closes it.
+const stack = [];
+function showLayer(id) {
+  if (stack.includes(id)) return;
+  stack.push(id); $(id).hidden = false; document.body.classList.add("modal");
+  try { history.pushState({ layer: id }, ""); } catch (e) {}
+}
+function hideLayer(id, fromHistory = false) {
+  const i = stack.indexOf(id); if (i < 0) return;
+  stack.splice(i, 1); $(id).hidden = true;
+  if (!stack.length) document.body.classList.remove("modal");
+  if (!fromHistory) { ignorePop++; try { history.back(); } catch (e) { ignorePop--; } }
+}
+let ignorePop = 0;
+addEventListener("popstate", () => {
+  if (ignorePop) { ignorePop--; return; }
+  const top = stack[stack.length - 1]; if (!top) return;
+  // Back from a status with unsaved changes asks first.
+  if (top === "editSheet" && view === "detail") {
+    try { history.pushState({ layer: top }, ""); } catch (e) {}
+    leaveDetail(() => {});
+    return;
+  }
+  if (top === "unsaved") { try { history.pushState({ layer: top }, ""); } catch (e) {} return; }
+  hideLayer(top, true);
+});
+function closeAll() {
+  while (stack.length) { const id = stack.pop(); $(id).hidden = true; }
+  document.body.classList.remove("modal");
+  view = "list"; draft = null; editId = null;
+}
+
+/* ---------- Edit statuses ---------- */
+let view = "list", editId = null, draft = null, saved = null;
+$("openEdit").onclick = () => { showView("list"); showLayer("editSheet"); };
+$("editClose").onclick = () => { if (view === "detail") leaveDetail(() => hideLayer("editSheet")); else hideLayer("editSheet"); };
+$("editBack").onclick = () => leaveDetail(() => {});
+
+function showView(v) {
+  view = v;
+  $("listView").hidden = v !== "list"; $("detailView").hidden = v !== "detail";
+  $("detailFoot").hidden = v !== "detail"; $("editBack").hidden = v !== "detail";
+  $("editTitle").textContent = v === "list" ? "Edit statuses" : (editId ? "Edit status" : "New status");
+  $("editClose").textContent = "Done";
+  $("editBody").scrollTop = 0;
+  if (v === "list") { draft = null; editId = null; drawThumbs(); }
+}
+function drawThumbs() {
+  if (view !== "list") return;
+  $("thumbs").innerHTML = statuses.map(p =>
+    `<button type="button" class="thumb sign" data-e="${esc(p.id)}" aria-label="Edit ${esc(p.text)}"></button>`).join("")
+    + (statuses.length < MAX_STATUSES ? `<button type="button" class="add-tile" id="addNew">+ New status</button>` : "");
+  $("thumbs").querySelectorAll("[data-e]").forEach(el => {
+    const p = statuses.find(x => x.id === el.dataset.e); if (p) paint(el, p, { meta: false, animate: false });
+  });
+}
+$("thumbs").onclick = e => {
+  if (e.target.closest("#addNew")) { openDetail(null); return; }
+  const b = e.target.closest("[data-e]"); if (b) openDetail(b.dataset.e);
+};
+function openDetail(id) {
+  const p = id ? statuses.find(x => x.id === id) : null;
+  editId = p ? p.id : null;
+  draft = p ? lookOf(p) : lookOf({ text: "", sub: "", emoji: "", font: "bricolage", bg: "#2f6b4f", fg: "#ffffff", logo: true });
+  if (!p) draft.text = "";
+  saved = JSON.stringify(draft);
+  bgMode = draft.bgImg ? "picture" : draft.bg2 ? "gradient" : "color";
+  lastBg2 = draft.bg2 || ""; lastPic = draft.bgImg || "";
+  $("detailMsg").textContent = ""; $("detailMsg").className = "msg";
+  resetDelete();
+  $("delBtn").hidden = !p;
+  syncForm(); showView("detail"); drawPreview();
+  if (!p) setTimeout(() => $("text").focus(), 60);
+}
+const isDirty = () => draft && JSON.stringify(draft) !== saved;
+/** Leaving a status: if it has unsaved changes, ask Save or Discard first. */
+function leaveDetail(then) {
+  if (!isDirty()) { showView("list"); then(); return; }
+  afterUnsaved = then; showLayer("unsaved");
+}
+let afterUnsaved = null;
+$("unsavedDiscard").onclick = () => { hideLayer("unsaved"); showView("list"); const f = afterUnsaved; afterUnsaved = null; f && f(); };
+$("unsavedSave").onclick = async () => {
+  hideLayer("unsaved");
+  if (await saveDetail()) { const f = afterUnsaved; afterUnsaved = null; f && f(); }
+};
+$("cancelBtn").onclick = () => { showView("list"); };
+
+/* Form controls */
+$("emojis").innerHTML = `<button type="button" data-em="" aria-pressed="false" title="No emoji" style="font-size:.85rem">None</button>`
+  + EMOJIS.map(e => `<button type="button" data-em="${e}" aria-pressed="false">${e}</button>`).join("");
+$("fonts").innerHTML = Object.entries(FONTS).map(([k, f]) =>
+  `<button type="button" data-f="${k}" aria-pressed="false" style="font-family:${esc(f.css)};font-weight:${f.w}">${f.name}</button>`).join("");
+$("emojis").onclick = e => { const b = e.target.closest("[data-em]"); if (!b) return; draft.emoji = b.dataset.em; $("emojiCustom").value = ""; changed(); };
+$("fonts").onclick = e => { const b = e.target.closest("[data-f]"); if (!b) return; draft.font = b.dataset.f; changed(); };
+$("text").oninput = e => { draft.text = e.target.value; changed(); };
+$("sub").oninput = e => { draft.sub = e.target.value; changed(); };
+$("emojiCustom").oninput = e => { draft.emoji = e.target.value.trim(); changed(); };
+$("shadowOn").onchange = e => { draft.shadow = e.target.checked; changed(); };
+$("logoOn").onchange = e => { draft.logo = e.target.checked; changed(); };
+$("detailView").onsubmit = e => { e.preventDefault(); };
+$("detailView").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); e.target.blur(); } });
+
+/* Background: a color, a gradient (two colors) or a picture */
+let bgMode = "color", lastBg2 = "", lastPic = "";
+document.querySelectorAll("[data-bgm]").forEach(b => b.onclick = () => {
+  if (draft.bg2) lastBg2 = draft.bg2;
+  if (draft.bgImg) lastPic = draft.bgImg;
+  bgMode = b.dataset.bgm;
+  draft.bg2 = bgMode === "gradient" ? (lastBg2 || shade(draft.bg)) : "";
+  draft.bgImg = bgMode === "picture" ? lastPic : "";
+  changed();
+});
 /* Colors use the shared colour picker (same one as the Financial Tracker).
    Saved colours live in settings.palette, so they follow you to every device. */
-let palette = [], lastBg2 = "";
 const picker = createColorPicker({
   getPalette: () => palette,
   setPalette: async list => {
     palette = list; picker.refresh();
     try { await setDoc(settingsRef, { palette: list, updatedAt: new Date().toISOString() }, { merge: true }); }
-    catch (e) { $("presetMsg").className = "msg err"; $("presetMsg").textContent = "Couldn't save your colours. Check your connection and try again."; }
+    catch (e) { toast("Couldn't save your colours. Check your connection and try again.", true); }
   },
   emptyText: "Colours you save appear here, ready to reuse for any background, gradient or text."
 });
-$("bgSw").onclick = () => picker.open(draft.bg, hex => { draft.bg = hex; changed(true); });
-$("bg2Sw").onclick = () => picker.open(safeColor(draft.bg2) || lastBg2 || shade(draft.bg), hex => { draft.bg2 = hex; lastBg2 = hex; changed(true); });
-$("fgSw").onclick = () => picker.open(draft.fg, hex => { draft.fg = hex; changed(true); });
-$("gradOn").onchange = e => {
-  if (e.target.checked) draft.bg2 = lastBg2 || shade(draft.bg);
-  else { if (safeColor(draft.bg2)) lastBg2 = draft.bg2; draft.bg2 = ""; }
-  changed(true);
-};
+$("bgSw").onclick = () => picker.open(draft.bg, hex => { draft.bg = hex; changed(); });
+$("bg2Sw").onclick = () => picker.open(draft.bg2 || lastBg2 || shade(draft.bg), hex => { draft.bg2 = hex; lastBg2 = hex; changed(); });
+$("fgSw").onclick = () => picker.open(draft.fg, hex => { draft.fg = hex; changed(); });
 /** A darker version of a color, used as the starting second color for a gradient. */
 function shade(hex) {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex || ""); if (!m) return "#1d1d1f";
   const n = parseInt(m[1], 16), k = 0.55;
-  const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => Math.round(v * k).toString(16).padStart(2, "0"));
-  return "#" + c.join("");
+  return "#" + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => Math.round(v * k).toString(16).padStart(2, "0")).join("");
 }
-$("form").onsubmit = e => { e.preventDefault(); save(); };
-$("photoInput").onchange = e => { const f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) addPhoto(f); };
-$("photoRemove").onclick = () => { draft.photo = null; changed(true); };
+$("picInput").onchange = async e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
+  const m = $("picMsg"); m.className = "msg"; m.textContent = "Getting the picture ready…";
+  $("picPick").classList.add("disabled");
+  try {
+    const url = await shrinkPicture(f, { fit: [1920, 1200] });
+    const id = await savePicture(url);
+    draft.bgImg = id; lastPic = id; bgMode = "picture";
+    m.textContent = "Picture ready. Tap Save to keep it.";
+    changed();
+  } catch (err) {
+    m.className = "msg err";
+    m.textContent = err && err.code ? failText(err) : "Couldn't use that picture. Try a different one.";
+  }
+  $("picPick").classList.remove("disabled");
+};
 
 function syncForm() {
   $("text").value = draft.text || ""; $("sub").value = draft.sub || "";
-  $("gradOn").checked = !!safeColor(draft.bg2);
   const inGrid = draft.emoji === "" || EMOJIS.includes(draft.emoji);
-  if (!inGrid && document.activeElement !== $("emojiCustom")) $("emojiCustom").value = draft.emoji || "";
+  $("emojiCustom").value = inGrid ? "" : (draft.emoji || "");
+  drawForm();
 }
-function changed(full) { dirty = true; touched = true; if (full) syncForm(); render(); }
-
-function render() {
-  paint($("preview"), { ...draft, updatedAt: dirty ? null : draft.updatedAt }, { animate: false });
-  document.querySelectorAll("#statusList [data-p]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.p === activeId)));
-  const editingThis = activeId ? statuses.find(p => p.id === activeId) : null;
-  const sb = $("statusBtn");
-  sb.textContent = isBuilding() ? "Save status" : "+ Start new status";
-  sb.classList.toggle("primary", isBuilding());
-  $("editingTag").textContent = editingThis ? `Editing "${editingThis.text}"` : (newMode ? "Making a new status" : "");
-  document.querySelectorAll("#emojis [data-e]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.e === (draft.emoji || ""))));
+function changed() { drawForm(); drawPreview(); }
+function drawForm() {
+  if (!draft) return;
+  document.querySelectorAll("#emojis [data-em]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.em === (draft.emoji || ""))));
   document.querySelectorAll("#fonts [data-f]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.f === draft.font)));
-  $("bgSw").style.background = safeColor(draft.bg) || "#2f6b4f";
-  $("fgSw").style.background = safeColor(draft.fg) || "#ffffff";
-  $("bg2Sw").style.background = safeColor(draft.bg2) || lastBg2 || shade(draft.bg);
-  $("bg2Label").classList.toggle("off", !$("gradOn").checked);
-  const th = $("photoThumb");
-  if (draft.photo) { th.src = draft.photo; th.hidden = false; $("photoRemove").hidden = false; $("photoPick").textContent = "Change photo"; }
-  else { th.hidden = true; $("photoRemove").hidden = true; $("photoPick").textContent = "Add photo"; }
-  // Border alert: red while the preview differs from what was last sent to the sign.
-  const pending = live ? signKey(draft) !== signKey(live) : dirty;
-  if (pending) justSaved = false;
-  const pv = $("preview");
-  pv.classList.toggle("pending", pending);
-  pv.classList.toggle("saved", !pending && justSaved);
-  const d = $("diff");
-  d.className = "diff";
-  const sched = live ? effectiveStatus(live, { statuses, schedules }, new Date()).scheduled : null;
-  if (pending) { d.textContent = "Not on the sign yet. Tap Update sign to publish."; d.classList.add("pending"); }
-  else if (justSaved) { d.textContent = "✓ Sent to the sign."; d.classList.add("saved"); }
-  else d.textContent = live ? "This is your last status sent to the sign." : "Nothing published yet. Pick a status and tap Update sign.";
-  if (sched) {
-    d.textContent += ` Right now the schedule is showing "${sched.status.text}" until ${fmtWhen(sched.end)}.`;
-    if (!pending && !justSaved) d.classList.add("sched");
-  }
+  document.querySelectorAll("[data-bgm]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.bgm === bgMode)));
+  $("bgSw").style.background = draft.bg;
+  $("bg2Sw").style.background = draft.bg2 || lastBg2 || shade(draft.bg);
+  $("fgSw").style.background = draft.fg;
+  $("bg2Label").hidden = bgMode !== "gradient";
+  $("bgColors").hidden = bgMode === "picture";
+  $("picRow").hidden = bgMode !== "picture";
+  const pic = pictureUrl(draft.bgImg);
+  $("picThumb").hidden = !pic; if (pic) $("picThumb").src = pic;
+  $("picPick").textContent = draft.bgImg ? "Change picture" : "Choose picture";
+  $("shadowOn").checked = !!draft.shadow;
+  $("logoOn").checked = draft.logo !== false;
+  $("logoHint").textContent = logoUrl() ? "Shows the company logo in the top left corner." : "Shows the company logo in the top left corner, once one is uploaded in Settings.";
+  $("saveBtn").disabled = !isDirty() && !!editId;
+}
+function drawPreview() {
+  if (!draft || view !== "detail") return;
+  paint($("preview"), { ...draft, text: draft.text || " " }, { meta: false, animate: false, name: nameTag });
 }
 
-async function save() {
-  const body = {
-    text: (draft.text || "").trim() || "Available", sub: (draft.sub || "").trim(), emoji: draft.emoji || "",
-    font: draft.font || "bricolage", bg: draft.bg || "#2f6b4f", bg2: safeColor(draft.bg2) || "", fg: draft.fg || "#ffffff",
-    photo: draft.photo || null, updatedAt: new Date().toISOString()
-  };
-  $("save").disabled = true; $("saveMsg").className = "msg"; $("saveMsg").textContent = "Updating…";
-  try { await setDoc(statusRef, body); dirty = false; draft = { ...body }; live = { ...DEFAULT_STATUS, ...body }; justSaved = true; $("saveMsg").textContent = inTablet ? "Sign updated. Returning to the sign…" : "Sign updated."; if (appBridge) { try { appBridge.saved(); } catch (e) {} } }
-  catch (err) {
-    $("saveMsg").className = "msg err";
-    $("saveMsg").textContent = err && err.code === "permission-denied"
-      ? "This account isn't allowed to change the sign. Sign in with the owner account."
-      : "Couldn't update the sign. Check your connection and try again.";
-  }
-  $("save").disabled = false; render();
-}
-
-/* Photos are shrunk in the browser and stored with the status, so no file storage plan is needed. */
-async function addPhoto(file) {
-  const m = $("photoMsg"); m.className = "msg"; m.textContent = "Preparing photo…";
-  if (!/^image\//.test(file.type)) { m.className = "msg err"; m.textContent = "That file isn't a photo. Try a JPG or PNG."; return; }
-  const url = URL.createObjectURL(file);
+async function saveDetail() {
+  const m = $("detailMsg"); m.className = "msg";
+  if (!(draft.text || "").trim()) { m.className = "msg err"; m.textContent = "Give the status a main text first."; $("text").focus(); return false; }
+  const look = lookOf(draft);
+  const existing = editId ? statuses.find(p => p.id === editId) : null;
+  if (!existing && statuses.length >= MAX_STATUSES) { m.className = "msg err"; m.textContent = `You can keep up to ${MAX_STATUSES} statuses. Delete one to add another.`; return false; }
+  const onDoor = existing ? onDoorByTap(existing.id) : false;
+  const item = { id: existing ? existing.id : newStatusId(), ...look };
+  const list = existing ? statuses.map(p => p.id === item.id ? item : p) : [...statuses, item];
+  $("saveBtn").disabled = true;
   try {
-    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
-    let max = 1200, q = 0.8, out = "";
-    for (let tries = 0; tries < 6; tries++) {
-      const sc = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
-      const c = document.createElement("canvas");
-      c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
-      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      out = c.toDataURL("image/jpeg", q);
-      if (out.length < 600000) break;
-      max = Math.round(max * 0.8); q = Math.max(0.5, q - 0.08);
-    }
-    if (out.length >= 600000) throw new Error("too big");
-    draft.photo = out; m.textContent = ""; changed(true);
-  } catch (e) {
-    m.className = "msg err"; m.textContent = "Couldn't use that photo. Try a different one.";
-  } finally { URL.revokeObjectURL(url); }
+    await writeStatuses(list);
+    if (onDoor) { await sendToDoor(item); backToSignSoon(); }
+    toast(onDoor ? `✓ Saved "${look.text}" and updated your door` : `✓ Saved "${look.text}"`);
+    showView("list");
+    return true;
+  } catch (err) { m.className = "msg err"; m.textContent = failText(err); $("saveBtn").disabled = false; return false; }
 }
+$("saveBtn").onclick = () => saveDetail();
 
-/* ---------- Lock code ---------- */
+let delArmed = false, delT = null;
+function resetDelete() { delArmed = false; clearTimeout(delT); $("delBtn").classList.remove("confirm"); $("delBtn").textContent = "Delete"; }
+$("delBtn").onclick = async () => {
+  if (!editId) return;
+  if (!delArmed) {
+    delArmed = true; $("delBtn").classList.add("confirm"); $("delBtn").textContent = "Tap again to delete";
+    clearTimeout(delT); delT = setTimeout(resetDelete, 4000); return;
+  }
+  resetDelete();
+  const gone = statuses.find(p => p.id === editId);
+  try {
+    await writeStatuses(statuses.filter(p => p.id !== editId));
+    toast(`Deleted "${gone ? gone.text : "status"}"`);
+    showView("list");
+  } catch (err) { $("detailMsg").className = "msg err"; $("detailMsg").textContent = failText(err); }
+};
+
+/* ---------- Settings ---------- */
+$("openSettings").onclick = () => { $("nameTag").value = nameTag; drawLogo(); drawSchedules(); showLayer("setSheet"); $("setSheet").querySelector(".sheet-body").scrollTop = 0; };
+$("setClose").onclick = () => hideLayer("setSheet");
+
+/* Name tag */
+async function saveName() {
+  const m = $("nameMsg"); m.className = "msg";
+  const v = $("nameTag").value.trim();
+  try {
+    await setDoc(settingsRef, { nameTag: v, updatedAt: new Date().toISOString() }, { merge: true });
+    nameTag = v; m.className = "msg ok"; m.textContent = v ? "Saved. Your door shows it now." : "Name tag removed from your door.";
+  } catch (err) { m.className = "msg err"; m.textContent = failText(err); }
+}
+$("nameSave").onclick = saveName;
+$("nameTag").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); saveName(); } });
+
+/* Company logo: only the owner uploads it; everyone can turn it on or off per status. */
+const isOwner = () => !!user && String(user.email || "").toLowerCase() === OWNER_EMAIL;
+function drawLogo() {
+  const url = logoUrl();
+  $("logoImg").hidden = !url; if (url) $("logoImg").src = url;
+  $("logoTools").hidden = !isOwner();
+  $("logoRemove").hidden = !url;
+  $("logoPick").textContent = url ? "Change logo" : "Upload logo";
+  $("logoState").textContent = isOwner()
+    ? (url ? "Everyone's sign can show this logo. Each person turns it on or off per status." : "No logo yet. Upload one and everyone can show it on their sign.")
+    : (url ? "Set by the office. Turn it on or off for each status in Edit statuses." : "The office hasn't uploaded a logo yet.");
+  if (draft) drawForm();
+}
+$("logoInput").onchange = async e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
+  const m = $("logoMsg"); m.className = "msg"; m.textContent = "Uploading…";
+  try {
+    const url = await shrinkPicture(f, { fit: [800, 400], type: "image/png", maxChars: 600000 });
+    await saveLogo(url);
+    m.className = "msg ok"; m.textContent = "Logo saved. It shows on every sign that has it turned on.";
+  } catch (err) { m.className = "msg err"; m.textContent = err && err.code ? failText(err) : "Couldn't use that picture. Try a different one."; }
+};
+let logoDelArmed = false;
+$("logoRemove").onclick = async () => {
+  const m = $("logoMsg");
+  if (!logoDelArmed) { logoDelArmed = true; $("logoRemove").classList.add("confirm"); $("logoRemove").textContent = "Tap again to remove";
+    setTimeout(() => { logoDelArmed = false; $("logoRemove").classList.remove("confirm"); $("logoRemove").textContent = "Remove logo"; }, 4000); return; }
+  logoDelArmed = false; $("logoRemove").classList.remove("confirm"); $("logoRemove").textContent = "Remove logo";
+  try { await saveLogo(null); m.className = "msg"; m.textContent = "Logo removed."; }
+  catch (err) { m.className = "msg err"; m.textContent = failText(err); }
+};
+
+/* Lock code */
 function drawLockState() {
   $("lockState").innerHTML = pinHash
     ? "Lock is <b>on</b>. The tablet asks for this code before anyone can leave the sign."
@@ -480,7 +911,7 @@ $("pinSave").onclick = async () => {
   if (a !== b) { m.className = "msg err"; m.textContent = "The two codes don't match."; return; }
   try {
     await setDoc(settingsRef, { pinHash: await hashPin(a), updatedAt: new Date().toISOString() }, { merge: true });
-    $("pin1").value = ""; $("pin2").value = ""; m.textContent = "Lock code saved. The tablet picks it up right away.";
+    $("pin1").value = ""; $("pin2").value = ""; m.className = "msg ok"; m.textContent = "Lock code saved. The tablet picks it up right away.";
   } catch (e) { m.className = "msg err"; m.textContent = "Couldn't save the code. Check your connection and try again."; }
 };
 $("pinClear").onclick = async () => {
@@ -488,161 +919,12 @@ $("pinClear").onclick = async () => {
   try { await setDoc(settingsRef, { pinHash: null, updatedAt: new Date().toISOString() }, { merge: true }); m.textContent = "Lock removed."; }
   catch (e) { m.className = "msg err"; m.textContent = "Couldn't remove the lock. Try again."; }
 };
-/* ---------- Statuses (one list, all editable) ---------- */
-const LOOK = ["text", "sub", "emoji", "font", "bg", "bg2", "fg"];
-function lookOf(s) {
-  return { text: (s.text || "").trim() || "Available", sub: (s.sub || "").trim(), emoji: s.emoji || "",
-    font: FONTS[s.font] ? s.font : "bricolage", bg: s.bg || "#2f6b4f", bg2: safeColor(s.bg2) || "", fg: s.fg || "#ffffff" };
-}
-function samePreset(a, b) { const x = lookOf(a), y = lookOf(b); return LOOK.every(k => x[k] === y[k]); }
-/** Everything that shows on the sign, for comparing the preview with the live sign. */
-function signKey(s) { return JSON.stringify([...LOOK.map(k => lookOf(s)[k]), s.photo || null]); }
-function newId() { return "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
 
-function startingList(saved) {
-  const list = PRESETS.map((p, i) => ({ id: "s0" + i + Math.random().toString(36).slice(2, 6), ...lookOf(p) }));
-  for (const p of saved) {
-    if (p && typeof p.id === "string" && !list.some(x => samePreset(x, p))) list.push({ id: p.id, ...lookOf(p) });
-  }
-  return list;
-}
-
-// Press and hold a status, then drag it to a new spot. The order is saved to the account,
-// so the desk touchscreen and other devices show it too.
-let redrawLater = false;
-const ro = makeReorderable($("statusList"), {
-  items: ".thumb-wrap", idOf: el => el.querySelector("[data-p]").dataset.p, ignore: ".thumb-x", scroller: window,
-  onDrop: async ids => {
-    const moved = ids.map(id => statuses.find(p => p.id === id)).filter(Boolean);
-    const list = [...moved, ...statuses.filter(p => !ids.includes(p.id))];
-    statuses = list;
-    await writeStatuses(list, "New order saved.");
-    if (redrawLater) { redrawLater = false; drawStatuses(); render(); }
-  }
-});
-
-function drawStatuses() {
-  if (ro.active) { redrawLater = true; return; }   // don't redraw under a finger that's dragging
-  $("listEmpty").hidden = statuses.length > 0;
-  $("statusList").innerHTML = statuses.map(p =>
-    `<div class="thumb-wrap">`
-    + `<button type="button" class="thumb sign" data-p="${esc(p.id)}" aria-pressed="false" aria-label="${esc(p.text + (p.sub ? ", " + p.sub : ""))}"></button>`
-    + `<button type="button" class="thumb-x" data-del="${esc(p.id)}" aria-label="Delete ${esc(p.text)}">×</button>`
-    + `</div>`).join("");
-  // Each thumbnail is a small copy of the real sign, drawn by the same code.
-  document.querySelectorAll("#statusList .thumb").forEach(el => {
-    const p = statuses.find(x => x.id === el.dataset.p);
-    if (p) paint(el, { ...p, photo: null }, { meta: false, animate: false });
-  });
-}
-
-async function writeStatuses(list, okMsg) {
-  const m = $("presetMsg"); m.className = "msg";
-  try {
-    await setDoc(settingsRef, { statuses: list, updatedAt: new Date().toISOString() }, { merge: true });
-    m.textContent = okMsg;
-    setTimeout(() => { if (m.textContent === okMsg) m.textContent = ""; }, 4000);
-    return true;
-  } catch (err) {
-    m.className = "msg err";
-    m.textContent = err && err.code === "permission-denied"
-      ? "This account isn't allowed to save statuses. Sign in with the owner account."
-      : "Couldn't save. Check your connection and try again.";
-    return false;
-  }
-}
-
-/* Start new status: a blank status to fill in, then Save as new status. */
-/* One button: "Start new status" when idle, "Save status" while building or editing one. */
-function isBuilding() {
-  if (newMode) return true;
-  if (activeId) {
-    const p = statuses.find(x => x.id === activeId);
-    return !!p && !samePreset(p, draft);
-  }
-  return touched;
-}
-$("statusBtn").onclick = () => { if (isBuilding()) saveStatus(); else startNewStatus(); };
-
-function startNewStatus() {
-  activeId = null; newMode = true;
-  Object.assign(draft, { text: "", sub: "", emoji: "", font: "bricolage", bg: "#2f6b4f", bg2: "", fg: "#ffffff", photo: null });
-  $("emojiCustom").value = "";
-  changed(true); touched = false; render();
-  $("presetMsg").className = "msg"; $("presetMsg").textContent = "New status started. Fill it in, then tap Save status.";
-  $("text").focus({ preventScroll: true });
-  $("text").scrollIntoView({ block: "center", behavior: "smooth" });
-};
-
-/* Save status: updates the status being edited, or adds a new one. */
-async function saveStatus() {
-  const m = $("presetMsg"); m.className = "msg";
-  if (!(draft.text || "").trim()) {
-    m.className = "msg err"; m.textContent = "Give the status a main text first.";
-    $("text").focus(); return;
-  }
-  const look = lookOf(draft);
-  const existing = activeId ? statuses.find(p => p.id === activeId) : null;
-  let list, msg;
-  if (existing) {
-    list = statuses.map(p => p.id === activeId ? { id: activeId, ...look } : p);
-    msg = `Saved "${look.text}".`;
-  } else {
-    if (statuses.some(p => samePreset(p, look))) { m.textContent = "That status is already in your list."; return; }
-    if (statuses.length >= MAX_STATUSES) {
-      m.className = "msg err"; m.textContent = `You can keep up to ${MAX_STATUSES} statuses. Delete one to add another.`; return;
-    }
-    const id = newId();
-    list = [...statuses, { id, ...look }];
-    activeId = id; newMode = false;
-    msg = `Added "${look.text}" to your statuses.`;
-  }
-  $("statusBtn").disabled = true;
-  const ok = await writeStatuses(list, msg);
-  $("statusBtn").disabled = false;
-  if (ok) { newMode = false; touched = false; }
-  render();
-}
-
-let pendingDelete = null, pendingTimer = null;
-$("statusList").onclick = async e => {
-  const del = e.target.closest("[data-del]");
-  if (del) {
-    const id = del.dataset.del;
-    if (pendingDelete !== id) {
-      // First tap asks; second tap deletes.
-      document.querySelectorAll("#statusList .thumb-x.confirm").forEach(x => { x.classList.remove("confirm"); x.textContent = "×"; });
-      pendingDelete = id; del.classList.add("confirm"); del.textContent = "Delete?";
-      clearTimeout(pendingTimer);
-      pendingTimer = setTimeout(() => { pendingDelete = null; del.classList.remove("confirm"); del.textContent = "×"; }, 4000);
-      return;
-    }
-    pendingDelete = null; clearTimeout(pendingTimer);
-    const gone = statuses.find(p => p.id === id);
-    if (activeId === id) activeId = null;
-    await writeStatuses(statuses.filter(p => p.id !== id), `Deleted "${gone ? gone.text : "status"}".`);
-    render();
-    return;
-  }
-  const b = e.target.closest("[data-p]"); if (!b) return;
-  const p = statuses.find(x => x.id === b.dataset.p); if (!p) return;
-  activeId = p.id; newMode = false;
-  Object.assign(draft, lookOf(p)); $("emojiCustom").value = "";
-  changed(true); touched = false; render();
-  $("presetMsg").textContent = "";
-};
-
-/* ---------- Automatic schedule ---------- */
+/* Automatic schedule */
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 let schedKind = "daily", schedDays = [1, 2, 3, 4, 5];
-
 function fmtTime(hhmm) { const [h, m] = hhmm.split(":").map(Number); const d = new Date(); d.setHours(h, m, 0, 0); return d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
 function fmtDay(ymd) { const [y, mo, d] = ymd.split("-").map(Number); return new Date(y, mo - 1, d).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" }); }
-function fmtWhen(date) {
-  const sameDay = date.toDateString() === new Date().toDateString();
-  const t = date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-  return sameDay ? t : date.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" }) + " " + t;
-}
 function describeDays(days) {
   const set = [...days].sort().join(",");
   if (set === "1,2,3,4,5") return "Weekdays";
@@ -654,16 +936,13 @@ function describeSchedule(sc) {
   if (sc.type === "dates") return sc.start === sc.end ? `All day ${fmtDay(sc.start)}` : `${fmtDay(sc.start)} to ${fmtDay(sc.end)}`;
   return `${describeDays(sc.days || [])}, ${fmtTime(sc.start)} to ${fmtTime(sc.end)}`;
 }
-
 function drawSchedules() {
-  // Status picker
   const sel = $("schedStatus"), keep = sel.value;
   sel.innerHTML = statuses.length
     ? statuses.map(p => `<option value="${esc(p.id)}">${esc((p.emoji ? p.emoji + " " : "") + p.text)}</option>`).join("")
     : `<option value="">Make a status first</option>`;
   if (statuses.some(p => p.id === keep)) sel.value = keep;
   $("schedAdd").disabled = !statuses.length;
-  // List
   const active = live ? effectiveStatus(live, { statuses, schedules }, new Date()).scheduled : null;
   $("schedList").innerHTML = schedules.map(sc => {
     const p = statuses.find(x => x.id === sc.statusId);
@@ -674,7 +953,6 @@ function drawSchedules() {
       + `<button type="button" class="chip-x" data-sdel="${esc(sc.id)}" aria-label="Delete schedule for ${esc(name)}">×</button></div>`;
   }).join("");
 }
-
 function drawSchedForm() {
   $("kindDaily").setAttribute("aria-pressed", String(schedKind === "daily"));
   $("kindDates").setAttribute("aria-pressed", String(schedKind === "dates"));
@@ -690,24 +968,15 @@ $("schedDays").onclick = e => {
   schedDays = schedDays.includes(d) ? schedDays.filter(x => x !== d) : [...schedDays, d];
   drawSchedForm();
 };
-// Enter in a schedule field must not send the sign.
 $("schedSet").addEventListener("keydown", e => { if (e.key === "Enter") e.preventDefault(); });
-
 async function writeSchedules(list, okMsg) {
   const m = $("schedMsg"); m.className = "msg";
   try {
     await setDoc(settingsRef, { schedules: list, updatedAt: new Date().toISOString() }, { merge: true });
-    m.textContent = okMsg; setTimeout(() => { if (m.textContent === okMsg) m.textContent = ""; }, 5000);
+    m.className = "msg ok"; m.textContent = okMsg; setTimeout(() => { if (m.textContent === okMsg) m.textContent = ""; }, 5000);
     return true;
-  } catch (err) {
-    m.className = "msg err";
-    m.textContent = err && err.code === "permission-denied"
-      ? "This account isn't allowed to change schedules. Sign in with the owner account."
-      : "Couldn't save the schedule. Check your connection and try again.";
-    return false;
-  }
+  } catch (err) { m.className = "msg err"; m.textContent = failText(err); return false; }
 }
-
 $("schedAdd").onclick = async () => {
   const m = $("schedMsg"); m.className = "msg err";
   const statusId = $("schedStatus").value;
@@ -732,7 +1001,6 @@ $("schedAdd").onclick = async () => {
   await writeSchedules([...schedules, sc], `Scheduled "${p ? p.text : "status"}": ${describeSchedule(sc)}.`);
   $("schedAdd").disabled = false;
 };
-
 let pendingSchedDelete = null, schedDelTimer = null;
 $("schedList").onclick = async e => {
   const del = e.target.closest("[data-sdel]"); if (!del) return;
@@ -747,14 +1015,12 @@ $("schedList").onclick = async e => {
   pendingSchedDelete = null; clearTimeout(schedDelTimer);
   await writeSchedules(schedules.filter(x => x.id !== id), "Schedule deleted.");
 };
-
-// Default the date range to this week, and keep "On now" and the sign message current.
 { const t = new Date(); const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   $("schedStart").value = ymd(t); const e = new Date(t); e.setDate(e.getDate() + 6); $("schedEnd").value = ymd(e); }
-setInterval(() => { if (!$("editor").hidden) { drawSchedules(); render(); } }, 30000);
-drawSchedForm(); drawSchedules();
+drawSchedForm();
 
-syncForm(); render();
+// Schedules start and stop on their own: keep the glow and "On now" current.
+setInterval(() => { if (user) { drawHome(); drawSchedules(); } }, 15000);
 </script>
 </body>
 </html>

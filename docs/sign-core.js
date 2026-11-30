@@ -1,6 +1,6 @@
 // Shared by the door sign (index.html), the editor (edit.html) and the desk touchscreen (strip.html).
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, doc, getDoc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { firebaseConfig } from "./config.js";
 
@@ -12,10 +12,53 @@ export const auth = getAuth(app);
    These two are set when someone signs in (pages that import them see the new values). */
 export let statusRef = null;
 export let settingsRef = null;
+let uidNow = null;
 function useAccount(uid) {
+  uidNow = uid;
   statusRef = doc(db, "users", uid, "sign", "current");
   settingsRef = doc(db, "users", uid, "sign", "settings");
 }
+
+/* ---------- Pictures: full-screen backgrounds and the company logo ----------
+   Background pictures are saved once each at users/{id}/images/{picture id} and statuses
+   refer to them by id, so a status (and the door) stays small. The company logo is one
+   picture at company/branding that everyone can see and only the owner can change.
+   Pages call onPictures(redraw) to redraw when a picture arrives or changes. */
+export const OWNER_EMAIL = "rimon.prop@gmail.com";
+const pictures = {};           // picture id -> data URL
+let companyLogo = null;        // data URL or null
+let picUnsubs = [];
+const picListeners = new Set();
+const picturesChanged = () => picListeners.forEach(f => { try { f(); } catch (e) {} });
+export const onPictures = f => { picListeners.add(f); return () => picListeners.delete(f); };
+export const pictureUrl = id => (id && pictures[id]) || null;
+export const logoUrl = () => companyLogo;
+export const pictureIds = () => Object.keys(pictures);
+function watchPictures(uid) {
+  picUnsubs.forEach(u => u()); picUnsubs = [];
+  for (const k in pictures) delete pictures[k];
+  companyLogo = null;
+  if (!uid) { picturesChanged(); return; }
+  picUnsubs.push(onSnapshot(collection(db, "users", uid, "images"), snap => {
+    for (const k in pictures) delete pictures[k];
+    snap.forEach(d => { const u = safePicture(d.data().data); if (u) pictures[d.id] = u; });
+    picturesChanged();
+  }, () => {}));
+  picUnsubs.push(onSnapshot(doc(db, "company", "branding"), snap => {
+    companyLogo = snap.exists() ? safePicture(snap.data().logo) : null;
+    picturesChanged();
+  }, () => {}));
+}
+/** Saves a background picture (a data URL already shrunk) and returns its id. */
+export async function savePicture(dataUrl) {
+  const id = "img" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  await setDoc(doc(db, "users", uidNow, "images", id), { data: dataUrl, updatedAt: new Date().toISOString() });
+  pictures[id] = dataUrl;
+  return id;
+}
+export const deletePicture = id => deleteDoc(doc(db, "users", uidNow, "images", id));
+/** Owner only: sets (or with null removes) the company logo shown on everyone's sign. */
+export const saveLogo = dataUrl => setDoc(doc(db, "company", "branding"), { logo: dataUrl || null, updatedAt: new Date().toISOString() });
 
 /** The original single sign (from before accounts) moves to the owner's account the first time they sign in.
     For everyone else the old sign can't be read, so nothing is copied. */
@@ -33,7 +76,8 @@ async function moveOldSign() {
 export function watchAccount(onChange) {
   return onAuthStateChanged(auth, async user => {
     if (user) { useAccount(user.uid); await moveOldSign(); }
-    else { statusRef = null; settingsRef = null; }
+    else { statusRef = null; settingsRef = null; uidNow = null; }
+    watchPictures(user ? user.uid : null);
     onChange(user);
   });
 }
@@ -70,14 +114,44 @@ export const FONTS = {
 
 export const DEFAULT_STATUS = {
   text: "Available", sub: "Come on in", emoji: "👋", font: "bricolage",
-  bg: "#2f6b4f", bg2: "", fg: "#ffffff", photo: null, updatedAt: null
+  bg: "#2f6b4f", bg2: "", fg: "#ffffff", bgImg: "", shadow: false, logo: true, updatedAt: null
 };
+
+/** The parts of a status that make up how it looks (everything except its id and time). */
+export const LOOK = ["text", "sub", "emoji", "font", "bg", "bg2", "fg", "bgImg", "shadow", "logo"];
+export function lookOf(s) {
+  s = s || {};
+  return {
+    text: String(s.text || "").trim() || "Available", sub: String(s.sub || "").trim(), emoji: s.emoji || "",
+    font: FONTS[s.font] ? s.font : "bricolage", bg: safeColor(s.bg) || "#2f6b4f", bg2: safeColor(s.bg2) || "",
+    fg: safeColor(s.fg) || "#ffffff", bgImg: typeof s.bgImg === "string" ? s.bgImg : "",
+    shadow: !!s.shadow, logo: s.logo !== false
+  };
+}
+export function sameLook(a, b) { const x = lookOf(a), y = lookOf(b); return LOOK.every(k => x[k] === y[k]); }
+export const newStatusId = () => "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+/** A new account's first list of statuses. */
+export const starterStatuses = () => PRESETS.map((p, i) => ({ id: "s0" + i + Math.random().toString(36).slice(2, 6), ...lookOf(p) }));
+
+/** The id of the status the door is showing right now (a scheduled one while its time runs), or null. */
+export function doorStatusId(current, settings, now = new Date()) {
+  const list = (settings && Array.isArray(settings.statuses)) ? settings.statuses : [];
+  if (!current) return null;
+  const eff = effectiveStatus(current, settings, now);
+  if (eff.scheduled) return eff.scheduled.status.id;
+  if (current.statusId && list.some(p => p.id === current.statusId && sameLook(p, current))) return current.statusId;
+  const m = list.find(p => sameLook(p, current));
+  return m ? m.id : null;
+}
+/** What gets written to the door when a status is sent to it. */
+export const doorBody = p => ({ ...lookOf(p), statusId: p.id || "", updatedAt: new Date().toISOString() });
 
 export const esc = s => String(s ?? "").replace(/[&<>"']/g, c =>
   ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 export const safeColor = c => (/^#[0-9a-f]{3,8}$/i.test(c || "") ? c : null);
-const safePhoto = p => (typeof p === "string" && /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(p) ? p : null);
+const safePicture = p => (typeof p === "string" && /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(p) ? p : null);
+const tail = u => (u ? u.length + ":" + u.slice(-48) : "");
 
 export function fmtUpdated(iso) {
   if (!iso) return "";
@@ -89,18 +163,22 @@ export function fmtUpdated(iso) {
 }
 
 // Draws a status into a .sign element.
-// The sign is rebuilt only when something visible changed (text, emoji, font,
-// colors or photo). Otherwise just the small "Updated …" line is refreshed, so
-// live updates and the once-a-minute refresh never make the sign flicker.
-// With animate: true, a real change plays a short grow-in; the editor preview
-// passes animate: false so typing doesn't animate on every keystroke.
-export function paint(el, s, { meta = true, animate = true } = {}) {
+// The sign is rebuilt only when something visible changed. Otherwise just the small
+// "Updated …" line is refreshed, so live updates and the once-a-minute refresh never
+// make the sign flicker. With animate: true, a real change plays a short grow-in.
+//   name: the person's name tag, shown top right (the door sign and the editor's preview)
+//   meta: show the "Updated …" line
+export function paint(el, s, { meta = true, animate = true, name = "" } = {}) {
   const f = FONTS[s.font] || FONTS.bricolage;
   const bg = safeColor(s.bg) || "#2f6b4f";
   const bg2 = safeColor(s.bg2) || "";
   const fg = safeColor(s.fg) || "#ffffff";
-  const photo = safePhoto(s.photo);
-  const key = JSON.stringify([s.text || "", s.sub || "", s.emoji || "", s.font || "", bg, bg2, fg, photo ? photo.length + ":" + photo.slice(-64) : ""]);
+  const pic = pictureUrl(s.bgImg);
+  const logo = s.logo !== false ? companyLogo : null;
+  const shadow = !!s.shadow;
+  name = String(name || "").trim();
+  const key = JSON.stringify([s.text || "", s.sub || "", s.emoji || "", s.font || "", bg, bg2, fg,
+    s.bgImg || "", tail(pic), tail(logo), shadow, name]);
   const metaText = meta && s.updatedAt ? fmtUpdated(s.updatedAt) : "";
 
   if (el.dataset.key === key) {
@@ -111,12 +189,15 @@ export function paint(el, s, { meta = true, animate = true } = {}) {
   }
   const first = !el.dataset.key;
   el.dataset.key = key;
-  // A second background color makes a top-to-bottom gradient.
-  el.style.setProperty("--s-bg", bg2 ? `linear-gradient(180deg, ${bg}, ${bg2})` : bg);
+  // A picture fills the whole sign (the color shows while it loads); a second color makes a top-to-bottom gradient.
+  el.style.setProperty("--s-bg", pic ? `url("${pic}") center / cover no-repeat, ${bg}`
+    : bg2 ? `linear-gradient(180deg, ${bg}, ${bg2})` : bg);
   el.style.setProperty("--s-fg", fg);
   el.style.setProperty("--s-font", f.css);
+  el.classList.toggle("shadowed", shadow);
   el.innerHTML =
-    (photo ? `<img class="s-photo" src="${photo}" alt="">` : "") +
+    (logo ? `<img class="s-logo" src="${logo}" alt="">` : "") +
+    (name ? `<div class="s-name">${esc(name)}</div>` : "") +
     (s.emoji ? `<div class="s-emoji">${esc(s.emoji)}</div>` : "") +
     `<div class="s-text" style="font-weight:${f.w}">${esc(s.text || " ")}</div>` +
     (s.sub ? `<div class="s-sub">${esc(s.sub)}</div>` : "") +
@@ -125,6 +206,33 @@ export function paint(el, s, { meta = true, animate = true } = {}) {
     el.classList.remove("animate"); void el.offsetWidth; el.classList.add("animate");
     clearTimeout(el._animT); el._animT = setTimeout(() => el.classList.remove("animate"), 700);
   }
+}
+
+/** Shrinks a picture file in the browser. fit = [max width, max height]; returns a data URL under maxChars. */
+export function shrinkPicture(file, { fit = [1920, 1200], type = "image/jpeg", maxChars = 850000 } = {}) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("not a picture")); };
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      let [w, h] = [img.naturalWidth, img.naturalHeight];
+      let scale = Math.min(1, fit[0] / w, fit[1] / h);
+      const c = document.createElement("canvas"), g = c.getContext("2d");
+      for (let tries = 0; tries < 8; tries++) {
+        c.width = Math.max(1, Math.round(w * scale)); c.height = Math.max(1, Math.round(h * scale));
+        g.clearRect(0, 0, c.width, c.height);
+        if (type === "image/jpeg") { g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); }
+        g.drawImage(img, 0, 0, c.width, c.height);
+        for (const q of type === "image/jpeg" ? [0.85, 0.75, 0.65] : [1]) {
+          const out = c.toDataURL(type, q);
+          if (out.length <= maxChars) { resolve(out); return; }
+        }
+        scale *= 0.8;
+      }
+      reject(new Error("too big"));
+    };
+    img.src = url;
+  });
 }
 
 export async function hashPin(p) {
@@ -188,5 +296,5 @@ export function effectiveStatus(current, settings, now = new Date()) {
   const manualAt = current && current.updatedAt ? Date.parse(current.updatedAt) : 0;
   if (manualAt && manualAt >= act.start.getTime()) return { status: current, scheduled: null };
   const { id, ...look } = act.status;
-  return { status: { ...DEFAULT_STATUS, ...look, photo: null, updatedAt: null }, scheduled: act };
+  return { status: { ...DEFAULT_STATUS, ...look, updatedAt: null }, scheduled: act };
 }
