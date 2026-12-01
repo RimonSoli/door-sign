@@ -15,11 +15,11 @@
 <title>Door Sign</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Fraunces:opsz,wght@9..144,600&family=Caveat:wght@700&family=Bebas+Neue&family=Pacifico&family=Space+Mono:wght@700&family=Archivo+Black&family=Tinos:wght@700&display=swap">
-<link rel="stylesheet" href="sign.css?v=20261201104549">
+<link rel="stylesheet" href="sign.css?v=20261201104730">
 <script>
 /* Always run the newest version: GitHub Pages and the Android app keep saved copies of pages for a while,
    so check the published version number and reload with a fresh copy when it has changed. */
-window.DOOR_SIGN_BUILD = "20261201104549";
+window.DOOR_SIGN_BUILD = "20261201104730";
 (function () {
   function check() { try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
@@ -437,10 +437,10 @@ legend{padding:0;margin-bottom:8px}
         <span class="msg">Shown in the top right corner of your door sign, with your position in smaller text under it. Turn it on or off for each status in Edit statuses.</span>
         <div class="row">
           <label class="f" for="nameTag">Name
-            <input type="text" id="nameTag" maxlength="40" placeholder="e.g. Rimon Fares" enterkeyhint="next">
+            <input type="text" id="nameTag" maxlength="40" enterkeyhint="next">
           </label>
           <label class="f" for="position">Position (optional)
-            <input type="text" id="position" maxlength="40" placeholder="e.g. President" enterkeyhint="done">
+            <input type="text" id="position" maxlength="40" enterkeyhint="done">
           </label>
         </div>
         <div><button type="button" class="btn" id="nameSave">Save</button></div>
@@ -547,9 +547,9 @@ legend{padding:0;margin-bottom:8px}
 import { onSnapshot, setDoc, deleteField } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { statusRef, settingsRef, watchAccount, signIn, signOutNow, signInMessage, FONTS, DEFAULT_STATUS, paint, esc, hashPin,
   safeColor, effectiveStatus, onPictures, pictureUrl, pictureIds, savePicture, deletePicture, logoUrl, logoOf, saveLogo, shrinkPicture, FAVORITE_PICTURES, saveFavorite, favoritePicture, KEEP_PICTURES,
-  OWNER_EMAIL, LOOK, lookOf, sameLook, newStatusId, starterStatuses, doorStatusId, doorBody, nameOf } from "./sign-core.js?v=20261201104549";
-import { createColorPicker } from "./color-picker.js?v=20261201104549";
-import { makeReorderable } from "./reorder.js?v=20261201104549";
+  OWNER_EMAIL, LOOK, lookOf, sameLook, newStatusId, starterStatuses, doorStatusId, doorBody, nameOf } from "./sign-core.js?v=20261201104730";
+import { createColorPicker } from "./color-picker.js?v=20261201104730";
+import { makeReorderable } from "./reorder.js?v=20261201104730";
 
 const $ = id => document.getElementById(id);
 
