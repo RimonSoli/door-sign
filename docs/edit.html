@@ -15,11 +15,11 @@
 <title>Door Sign</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Fraunces:opsz,wght@9..144,600&family=Caveat:wght@700&family=Bebas+Neue&family=Pacifico&family=Space+Mono:wght@700&family=Archivo+Black&family=Tinos:wght@700&display=swap">
-<link rel="stylesheet" href="sign.css?v=20261130215424">
+<link rel="stylesheet" href="sign.css?v=20261130215614">
 <script>
 /* Always run the newest version: GitHub Pages and the Android app keep saved copies of pages for a while,
    so check the published version number and reload with a fresh copy when it has changed. */
-window.DOOR_SIGN_BUILD = "20261130215424";
+window.DOOR_SIGN_BUILD = "20261130215614";
 (function () {
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
@@ -438,7 +438,7 @@ legend{padding:0;margin-bottom:8px}
         <span class="msg" id="nameMsg" role="status"></span>
       </section>
 
-      <section class="set">
+      <section class="set upload-only">
         <h3>Logo</h3>
         <span class="msg" id="logoState"></span>
         <div class="logo-slots">
@@ -465,7 +465,7 @@ legend{padding:0;margin-bottom:8px}
         <span class="msg" id="logoMsg" role="status"></span>
       </section>
 
-      <section class="set">
+      <section class="set upload-only">
         <h3>Background pictures</h3>
         <span class="msg" id="favState"></span>
         <div class="logo-slots">
@@ -542,9 +542,9 @@ legend{padding:0;margin-bottom:8px}
 import { onSnapshot, setDoc, deleteField } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { statusRef, settingsRef, watchAccount, signIn, signOutNow, signInMessage, FONTS, DEFAULT_STATUS, paint, esc, hashPin,
   safeColor, effectiveStatus, onPictures, pictureUrl, pictureIds, savePicture, deletePicture, logoUrl, logoOf, saveLogo, shrinkPicture, FAVORITE_PICTURES, saveFavorite, favoritePicture, KEEP_PICTURES,
-  OWNER_EMAIL, LOOK, lookOf, sameLook, newStatusId, starterStatuses, doorStatusId, doorBody, nameOf } from "./sign-core.js?v=20261130215424";
-import { createColorPicker } from "./color-picker.js?v=20261130215424";
-import { makeReorderable } from "./reorder.js?v=20261130215424";
+  OWNER_EMAIL, LOOK, lookOf, sameLook, newStatusId, starterStatuses, doorStatusId, doorBody, nameOf } from "./sign-core.js?v=20261130215614";
+import { createColorPicker } from "./color-picker.js?v=20261130215614";
+import { makeReorderable } from "./reorder.js?v=20261130215614";
 
 const $ = id => document.getElementById(id);
 
