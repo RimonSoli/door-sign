@@ -442,18 +442,18 @@ legend{padding:0;margin-bottom:8px}
             </div>
           </div>
         </div>
-        <span class="msg upload-note">To upload or change the logos, open Door Sign in the browser on a computer.</span>
+        <span class="msg upload-note owner-note" hidden>To upload or change the logos, open Door Sign in the browser on a computer.</span>
         <span class="msg" id="logoMsg" role="status"></span>
       </section>
 
       <section class="set">
         <h3>Background pictures</h3>
-        <span class="msg">Save two pictures here, then pick them as a status background in Edit statuses (Background → Picture). Changing one here updates every status that uses it.</span>
+        <span class="msg" id="favState"></span>
         <div class="logo-slots">
           <div class="logo-slot">
             <b>Picture 1</b>
             <div class="logo-prev fav-prev" id="favPrev1"><span>None yet</span></div>
-            <div class="row">
+            <div class="row owner-only" hidden>
               <label class="btn upload-only" for="favIn1" id="favPick1">Upload</label>
               <input type="file" id="favIn1" accept="image/*" hidden>
               <button type="button" class="btn danger" id="favRm1" hidden>Remove</button>
@@ -462,14 +462,14 @@ legend{padding:0;margin-bottom:8px}
           <div class="logo-slot">
             <b>Picture 2</b>
             <div class="logo-prev fav-prev" id="favPrev2"><span>None yet</span></div>
-            <div class="row">
+            <div class="row owner-only" hidden>
               <label class="btn upload-only" for="favIn2" id="favPick2">Upload</label>
               <input type="file" id="favIn2" accept="image/*" hidden>
               <button type="button" class="btn danger" id="favRm2" hidden>Remove</button>
             </div>
           </div>
         </div>
-        <span class="msg upload-note">To upload or change a picture, open Door Sign in the browser on a computer.</span>
+        <span class="msg upload-note owner-note" hidden>To upload or change a picture, open Door Sign in the browser on a computer.</span>
         <span class="msg" id="favMsg" role="status"></span>
       </section>
 
@@ -522,7 +522,7 @@ legend{padding:0;margin-bottom:8px}
 <script type="module">
 import { onSnapshot, setDoc, deleteField } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { statusRef, settingsRef, watchAccount, signIn, signOutNow, signInMessage, FONTS, DEFAULT_STATUS, paint, esc, hashPin,
-  safeColor, effectiveStatus, onPictures, pictureUrl, pictureIds, savePicture, deletePicture, logoUrl, logoOf, saveLogo, shrinkPicture, FAVORITE_PICTURES, savePictureAs,
+  safeColor, effectiveStatus, onPictures, pictureUrl, pictureIds, savePicture, deletePicture, logoUrl, logoOf, saveLogo, shrinkPicture, FAVORITE_PICTURES, saveOfficePicture, officePicture,
   OWNER_EMAIL, LOOK, lookOf, sameLook, newStatusId, starterStatuses, doorStatusId, doorBody } from "./sign-core.js";
 import { createColorPicker } from "./color-picker.js";
 import { makeReorderable } from "./reorder.js";
@@ -928,7 +928,7 @@ function drawPicChoices() {
     const url = pictureUrl(id);
     return url
       ? `<button type="button" class="pic-choice has" data-pic="${esc(id)}" aria-pressed="${draft.bgImg === id}" style="background-image:url('${url}')">${esc(label)}</button>`
-      : `<div class="pic-choice empty">${esc(label)}<br>(set it in Settings)</div>`;
+      : `<div class="pic-choice empty">${esc(label)}<br>(not set yet)</div>`;
   };
   $("picChoices").innerHTML = tile("fav1", "Picture 1") + tile("fav2", "Picture 2")
     + (own && pictureUrl(own) ? tile(own, "Uploaded") : "")
@@ -1031,7 +1031,7 @@ $("delBtn").onclick = async () => {
 };
 
 /* ---------- Settings ---------- */
-$("openSettings").onclick = () => { $("nameTag").value = nameTag; drawLogo(); drawSchedules(); showLayer("setSheet"); $("setSheet").querySelector(".sheet-body").scrollTop = 0; };
+$("openSettings").onclick = () => { $("nameTag").value = nameTag; drawLogo(); drawFavs(); drawSchedules(); showLayer("setSheet"); $("setSheet").querySelector(".sheet-body").scrollTop = 0; };
 $("setClose").onclick = () => hideLayer("setSheet");
 
 /* Name tag */
@@ -1058,6 +1058,7 @@ function drawLogo() {
     $("logoPick" + W).textContent = url ? "Change" : "Upload";
   }
   document.querySelectorAll(".owner-only").forEach(el => el.hidden = !isOwner() || !canUpload);
+  document.querySelectorAll(".owner-note").forEach(el => el.hidden = !isOwner());
   $("logoState").textContent = isOwner()
     ? "Everyone's sign can show these. Each person picks the white logo, the black logo or none for each status."
     : "Set by the office. Pick the white logo, the black logo or none for each status in Edit statuses.";
@@ -1087,8 +1088,11 @@ for (const [which, W] of Object.entries(LOGO_SLOTS)) {
 
 /* Background pictures saved in Settings (two spots) */
 function drawFavs() {
+  $("favState").textContent = isOwner()
+    ? "Upload two pictures for the whole office. Everyone can pick them as a status background (Background → Picture), and changing one here updates every status that uses it."
+    : "Set by the office. Pick them as a status background in Edit statuses (Background → Picture).";
   [1, 2].forEach(n => {
-    const url = pictureUrl("fav" + n), box = $("favPrev" + n);
+    const url = officePicture(n), box = $("favPrev" + n);
     box.style.backgroundImage = url ? `url('${url}')` : "";
     box.querySelector("span").hidden = !!url;
     $("favRm" + n).hidden = !url;
@@ -1100,7 +1104,7 @@ function drawFavs() {
     const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
     const m = $("favMsg"); m.className = "msg"; m.textContent = "Getting the picture ready…";
     try {
-      await savePictureAs("fav" + n, await shrinkPicture(f, { fit: [1920, 1200] }));
+      await saveOfficePicture(n, await shrinkPicture(f, { fit: [1920, 1200] }));
       m.className = "msg ok"; m.textContent = `Picture ${n} saved.`; drawFavs();
     } catch (err) { m.className = "msg err"; m.textContent = err && err.code ? failText(err) : "Couldn't use that picture. Try a different one."; }
   };
@@ -1110,7 +1114,7 @@ function drawFavs() {
     if (!armed) { armed = true; rm.classList.add("confirm"); rm.textContent = "Tap again";
       clearTimeout(t); t = setTimeout(() => { armed = false; rm.classList.remove("confirm"); rm.textContent = "Remove"; }, 4000); return; }
     armed = false; clearTimeout(t); rm.classList.remove("confirm"); rm.textContent = "Remove";
-    try { await deletePicture("fav" + n); m.className = "msg"; m.textContent = `Picture ${n} removed. Statuses that used it show their color instead.`; }
+    try { await saveOfficePicture(n, null); m.className = "msg"; m.textContent = `Picture ${n} removed. Statuses that used it show their color instead.`; }
     catch (err) { m.className = "msg err"; m.textContent = failText(err); }
   };
 });

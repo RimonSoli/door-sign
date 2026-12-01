@@ -32,7 +32,9 @@ let picUnsubs = [];
 const picListeners = new Set();
 const picturesChanged = () => picListeners.forEach(f => { try { f(); } catch (e) {} });
 export const onPictures = f => { picListeners.add(f); return () => picListeners.delete(f); };
-export const pictureUrl = id => (id && pictures[id]) || null;
+/** The office's two background pictures (company/bg1, company/bg2), which statuses use as "fav1" and "fav2". */
+const officePics = { fav1: null, fav2: null };
+export const pictureUrl = id => (id && (officePics[id] || pictures[id])) || null;
 /** The logo in that color, or the other one if only one was uploaded. */
 export const logoUrl = (which = "white") => companyLogo[which] || companyLogo[which === "white" ? "black" : "white"] || null;
 export const logoOf = which => companyLogo[which] || null;
@@ -41,10 +43,15 @@ function watchPictures(uid) {
   picUnsubs.forEach(u => u()); picUnsubs = [];
   for (const k in pictures) delete pictures[k];
   companyLogo.white = companyLogo.black = null;
+  officePics.fav1 = officePics.fav2 = null;
   if (!uid) { picturesChanged(); return; }
   picUnsubs.push(onSnapshot(collection(db, "users", uid, "images"), snap => {
     for (const k in pictures) delete pictures[k];
     snap.forEach(d => { const u = safePicture(d.data().data); if (u) pictures[d.id] = u; });
+    picturesChanged();
+  }, () => {}));
+  for (const n of [1, 2]) picUnsubs.push(onSnapshot(doc(db, "company", "bg" + n), snap => {
+    officePics["fav" + n] = snap.exists() ? safePicture(snap.data().data) : null;
     picturesChanged();
   }, () => {}));
   picUnsubs.push(onSnapshot(doc(db, "company", "branding"), snap => {
@@ -61,12 +68,14 @@ export async function savePicture(dataUrl) {
   pictures[id] = dataUrl;
   return id;
 }
-/** The two saved background pictures (Settings) live at fixed ids, so statuses that use one follow any change to it. */
+/** The office's two background pictures. Statuses refer to them as "fav1"/"fav2", so changing one updates every status using it.
+    Only the owner can set them; everyone can use them. */
 export const FAVORITE_PICTURES = ["fav1", "fav2"];
-export async function savePictureAs(id, dataUrl) {
-  await setDoc(doc(db, "users", uidNow, "images", id), { data: dataUrl, updatedAt: new Date().toISOString() });
-  pictures[id] = dataUrl;
+export async function saveOfficePicture(n, dataUrl) {
+  if (dataUrl) await setDoc(doc(db, "company", "bg" + n), { data: dataUrl, updatedAt: new Date().toISOString() });
+  else await deleteDoc(doc(db, "company", "bg" + n));
 }
+export const officePicture = n => officePics["fav" + n] || null;
 export const deletePicture = id => deleteDoc(doc(db, "users", uidNow, "images", id));
 /** Owner only: sets (or with null removes) the white or black company logo. */
 export const saveLogo = (which, dataUrl) => setDoc(doc(db, "company", "branding"),
