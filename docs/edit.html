@@ -74,6 +74,11 @@ body.modal .toast{bottom:calc(env(safe-area-inset-bottom,0px) + 86px)}
 @media (min-width:700px){.dialog{border-radius:18px}}
 .dialog h3{margin:0;font-size:1.1rem}
 .dialog .sign{aspect-ratio:16/10;border-radius:10px;box-shadow:0 0 0 1px rgba(0,0,0,.12)}
+/* The second line on the quick-edit preview is a text box you type into */
+.sign .s-sub.q-input{display:block;width:88%;max-width:88%;font:inherit;font-size:max(16px,4.6cqi);font-family:var(--ui);font-weight:600;color:inherit;text-align:center;
+  background:rgba(255,255,255,.14);border:2px dashed currentColor;border-radius:8px;padding:.15em .4em;margin-top:.1em;opacity:1;outline:none}
+.sign .s-sub.q-input:focus{background:rgba(255,255,255,.22);border-style:solid}
+.sign .s-sub.q-input::placeholder{color:inherit;opacity:.6}
 
 .btn{border:1px solid var(--line);background:var(--surface);border-radius:var(--radius);padding:10px 16px;cursor:pointer;font-weight:600;color:var(--fg)}
 .btn:hover{border-color:var(--accent)}
@@ -225,11 +230,9 @@ legend{padding:0;margin-bottom:8px}
 <!-- Quick edit: the second line only -->
 <div class="dim" id="quick" hidden>
   <form class="dialog" id="quickForm" role="dialog" aria-modal="true" aria-labelledby="quickTitle" autocomplete="off">
-    <h3 id="quickTitle">Second line</h3>
+    <h3 id="quickTitle">Change the second line</h3>
+    <span class="msg" style="margin-top:-6px">Type right on the sign, in the dashed box.</span>
     <div class="sign" id="quickPrev"></div>
-    <label class="f" for="quickSub">Second line (leave empty for none)
-      <input type="text" id="quickSub" maxlength="90" placeholder="e.g. Back at 2:30 PM" enterkeyhint="done">
-    </label>
     <span class="msg" id="quickNote"></span>
     <div class="row">
       <button type="button" class="btn grow" id="quickFull">Full edit</button>
@@ -665,17 +668,23 @@ let quickId = null;
 function openQuick(id) {
   const p = statuses.find(x => x.id === id); if (!p) return;
   quickId = id;
-  $("quickSub").value = p.sub || "";
+  drawQuick(p.sub || "");
   $("quickNote").textContent = onDoorByTap(id) ? "This status is on your door now. Save updates the door too." : "";
-  drawQuick();
   showLayer("quick");
   setTimeout(() => { $("quickSub").focus(); $("quickSub").select(); }, 60);
 }
-function drawQuick() {
+/** Draws the status, then turns its second line into a text box right on the sign. */
+function drawQuick(sub) {
   const p = statuses.find(x => x.id === quickId); if (!p) return;
-  paint($("quickPrev"), { ...p, sub: $("quickSub").value }, { meta: false, animate: false, name: nameTag });
+  const box = $("quickPrev");
+  delete box.dataset.key;
+  paint(box, { ...p, sub: "·" }, { meta: false, animate: false, name: nameTag });
+  const old = box.querySelector(".s-sub");
+  const input = document.createElement("input");
+  Object.assign(input, { type: "text", id: "quickSub", className: "s-sub q-input", maxLength: 90, value: sub, placeholder: "Add a second line" });
+  input.setAttribute("enterkeyhint", "done"); input.setAttribute("aria-label", "Second line");
+  old.replaceWith(input);
 }
-$("quickSub").oninput = drawQuick;
 $("quickCancel").onclick = () => hideLayer("quick");
 /* Full edit: swap this pop-up for Edit statuses, opened on the same status. */
 $("quickFull").onclick = () => {
