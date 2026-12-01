@@ -102,7 +102,13 @@ select,input[type=time],input[type=date]{background:var(--surface);border:1px so
 .row > .btn{flex:0 0 auto}
 
 /* Edit statuses: the list */
-.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(190px,calc(50% - 5px)),1fr));gap:10px}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(190px,calc(50% - 7px)),1fr));gap:14px;padding-top:8px}
+.thumb-wrap{position:relative;min-width:0}
+/* Round × in the corner deletes the status (after asking) */
+.thumb-x{position:absolute;top:-9px;right:-6px;z-index:2;width:30px;height:30px;border-radius:50%;border:1px solid var(--line);padding:0;
+  background:var(--surface);color:var(--muted);display:grid;place-items:center;cursor:pointer;box-shadow:0 1px 5px rgba(0,0,0,.22)}
+.thumb-x svg{width:14px;height:14px}
+.thumb-x:hover{color:var(--danger);border-color:var(--danger)}
 .thumb{display:flex;width:100%;aspect-ratio:16/10;border:0;padding:0;border-radius:10px;cursor:pointer;font:inherit;box-shadow:0 0 0 1px rgba(0,0,0,.12),0 2px 8px rgba(0,0,0,.12)}
 .thumb .s-sub{display:none}
 .thumb .s-text{font-size:clamp(.85rem,12cqi,2.2rem);max-width:90%}
@@ -353,6 +359,19 @@ legend{padding:0;margin-bottom:8px}
       <button type="submit" class="btn primary grow" id="schedSave">Save</button>
     </div>
   </form>
+</div>
+
+<!-- Delete a status from the list -->
+<div class="dim" id="delAsk" hidden>
+  <div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="delAskTitle">
+    <h3 id="delAskTitle">Delete this status?</h3>
+    <div class="sign" id="delPrev"></div>
+    <span class="msg" id="delAskNote"></span>
+    <div class="row">
+      <button type="button" class="btn grow" id="delAskNo">Cancel</button>
+      <button type="button" class="btn danger confirm grow" id="delAskYes">Delete</button>
+    </div>
+  </div>
 </div>
 
 <!-- Unsaved changes -->
@@ -739,7 +758,9 @@ function showView(v) {
 function drawThumbs() {
   if (view !== "list") return;
   $("thumbs").innerHTML = statuses.map(p =>
-    `<button type="button" class="thumb sign" data-e="${esc(p.id)}" aria-label="Edit ${esc(p.text)}"></button>`).join("")
+    `<div class="thumb-wrap"><button type="button" class="thumb sign" data-e="${esc(p.id)}" aria-label="Edit ${esc(p.text)}"></button>`
+    + `<button type="button" class="thumb-x" data-x="${esc(p.id)}" aria-label="Delete ${esc(p.text)}">`
+    + `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`).join("")
     + (statuses.length < MAX_STATUSES ? `<button type="button" class="add-tile" id="addNew">+ New status</button>` : "");
   $("thumbs").querySelectorAll("[data-e]").forEach(el => {
     const p = statuses.find(x => x.id === el.dataset.e); if (p) paint(el, p, { meta: false, animate: false });
@@ -747,7 +768,32 @@ function drawThumbs() {
 }
 $("thumbs").onclick = e => {
   if (e.target.closest("#addNew")) { openDetail(null); return; }
+  const x = e.target.closest("[data-x]"); if (x) { askDelete(x.dataset.x); return; }
   const b = e.target.closest("[data-e]"); if (b) openDetail(b.dataset.e);
+};
+/* Delete from the list: a pop-up asks first. */
+let delAskId = null;
+function askDelete(id) {
+  const p = statuses.find(x => x.id === id); if (!p) return;
+  delAskId = id;
+  paint($("delPrev"), p, { meta: false, animate: false, name: nameTag });
+  $("delAskTitle").textContent = `Delete "${p.text}"?`;
+  $("delAskNote").textContent = onDoorByTap(id)
+    ? "It's on your door right now. The door keeps showing it until you tap another status."
+    : schedules.some(sc => sc.statusId === id) ? "A schedule uses this status. That schedule will stop working until you pick another status for it." : "This can't be undone.";
+  showLayer("delAsk");
+}
+$("delAskNo").onclick = () => hideLayer("delAsk");
+$("delAsk").addEventListener("click", e => { if (e.target === $("delAsk")) hideLayer("delAsk"); });
+$("delAskYes").onclick = async () => {
+  const gone = statuses.find(p => p.id === delAskId);
+  $("delAskYes").disabled = true;
+  try {
+    await writeStatuses(statuses.filter(p => p.id !== delAskId));
+    hideLayer("delAsk"); drawThumbs(); drawHome();
+    toast(`Deleted "${gone ? gone.text : "status"}"`);
+  } catch (err) { toast(failText(err), true); }
+  $("delAskYes").disabled = false;
 };
 function openDetail(id) {
   const p = id ? statuses.find(x => x.id === id) : null;
