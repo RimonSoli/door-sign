@@ -15,11 +15,11 @@
 <title>Door Sign</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Fraunces:opsz,wght@9..144,600&family=Caveat:wght@700&family=Bebas+Neue&family=Pacifico&family=Space+Mono:wght@700&family=Archivo+Black&family=Tinos:wght@700&display=swap">
-<link rel="stylesheet" href="sign.css?v=20261130215614">
+<link rel="stylesheet" href="sign.css?v=20261130215620">
 <script>
 /* Always run the newest version: GitHub Pages and the Android app keep saved copies of pages for a while,
    so check the published version number and reload with a fresh copy when it has changed. */
-window.DOOR_SIGN_BUILD = "20261130215614";
+window.DOOR_SIGN_BUILD = "20261130215620";
 (function () {
   try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
@@ -518,10 +518,6 @@ legend{padding:0;margin-bottom:8px}
         <span class="msg" id="pinMsg"></span>
       </section>
 
-      <section class="set">
-        <h3>Tablet screen hours</h3>
-        <span class="msg">The times the tablet screen turns on and off are set on the tablet itself: press Back, enter the lock code, then choose <b>Screen schedule</b>.</span>
-      </section>
 
       <section class="set">
         <h3>Account</h3>
@@ -542,9 +538,9 @@ legend{padding:0;margin-bottom:8px}
 import { onSnapshot, setDoc, deleteField } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { statusRef, settingsRef, watchAccount, signIn, signOutNow, signInMessage, FONTS, DEFAULT_STATUS, paint, esc, hashPin,
   safeColor, effectiveStatus, onPictures, pictureUrl, pictureIds, savePicture, deletePicture, logoUrl, logoOf, saveLogo, shrinkPicture, FAVORITE_PICTURES, saveFavorite, favoritePicture, KEEP_PICTURES,
-  OWNER_EMAIL, LOOK, lookOf, sameLook, newStatusId, starterStatuses, doorStatusId, doorBody, nameOf } from "./sign-core.js?v=20261130215614";
-import { createColorPicker } from "./color-picker.js?v=20261130215614";
-import { makeReorderable } from "./reorder.js?v=20261130215614";
+  OWNER_EMAIL, LOOK, lookOf, sameLook, newStatusId, starterStatuses, doorStatusId, doorBody, nameOf } from "./sign-core.js?v=20261130215620";
+import { createColorPicker } from "./color-picker.js?v=20261130215620";
+import { makeReorderable } from "./reorder.js?v=20261130215620";
 
 const $ = id => document.getElementById(id);
 
