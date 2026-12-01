@@ -116,7 +116,9 @@ export const FONTS = {
   fraunces: { name: "Classic Serif", css: '"Fraunces", Georgia, serif', w: 600 },
   caveat: { name: "Handwritten", css: '"Caveat", "Comic Sans MS", cursive', w: 700 },
   pacifico: { name: "Script", css: '"Pacifico", "Brush Script MT", cursive', w: 400 },
-  mono: { name: "Typewriter", css: '"Space Mono", ui-monospace, monospace', w: 700 }
+  mono: { name: "Typewriter", css: '"Space Mono", ui-monospace, monospace', w: 700 },
+  // Like the WM Fares logo (Trajan); Cinzel is a free font cut from the same Roman capitals.
+  cinzel: { name: "WM Fares", css: '"Cinzel", "Trajan Pro", Georgia, serif', w: 700 }
 };
 
 export const DEFAULT_STATUS = {
