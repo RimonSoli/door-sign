@@ -15,13 +15,13 @@
 <title>Door Sign</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Fraunces:opsz,wght@9..144,600&family=Caveat:wght@700&family=Bebas+Neue&family=Pacifico&family=Space+Mono:wght@700&family=Archivo+Black&family=Tinos:wght@700&display=swap">
-<link rel="stylesheet" href="sign.css?v=20261130215620">
+<link rel="stylesheet" href="sign.css?v=20261130215803">
 <script>
 /* Always run the newest version: GitHub Pages and the Android app keep saved copies of pages for a while,
    so check the published version number and reload with a fresh copy when it has changed. */
-window.DOOR_SIGN_BUILD = "20261130215620";
+window.DOOR_SIGN_BUILD = "20261130215803";
 (function () {
-  try {
+  function check() { try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
       v = (v || "").trim();
       if (!v || v === window.DOOR_SIGN_BUILD) return;
@@ -29,7 +29,10 @@ window.DOOR_SIGN_BUILD = "20261130215620";
       if (u.searchParams.get("v") === v) return;          // already tried a fresh copy; don't loop
       u.searchParams.set("v", v); location.replace(u.toString());
     }).catch(function () {});
-  } catch (e) {}
+  } catch (e) {} }
+  check();
+  // Also check when the app or tab comes back to the front (apps often stay open in the background).
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible") check(); });
 })();
 </script>
 
@@ -538,9 +541,9 @@ legend{padding:0;margin-bottom:8px}
 import { onSnapshot, setDoc, deleteField } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { statusRef, settingsRef, watchAccount, signIn, signOutNow, signInMessage, FONTS, DEFAULT_STATUS, paint, esc, hashPin,
   safeColor, effectiveStatus, onPictures, pictureUrl, pictureIds, savePicture, deletePicture, logoUrl, logoOf, saveLogo, shrinkPicture, FAVORITE_PICTURES, saveFavorite, favoritePicture, KEEP_PICTURES,
-  OWNER_EMAIL, LOOK, lookOf, sameLook, newStatusId, starterStatuses, doorStatusId, doorBody, nameOf } from "./sign-core.js?v=20261130215620";
-import { createColorPicker } from "./color-picker.js?v=20261130215620";
-import { makeReorderable } from "./reorder.js?v=20261130215620";
+  OWNER_EMAIL, LOOK, lookOf, sameLook, newStatusId, starterStatuses, doorStatusId, doorBody, nameOf } from "./sign-core.js?v=20261130215803";
+import { createColorPicker } from "./color-picker.js?v=20261130215803";
+import { makeReorderable } from "./reorder.js?v=20261130215803";
 
 const $ = id => document.getElementById(id);
 
