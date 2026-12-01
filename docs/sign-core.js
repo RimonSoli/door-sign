@@ -19,68 +19,74 @@ function useAccount(uid) {
   settingsRef = doc(db, "users", uid, "sign", "settings");
 }
 
-/* ---------- Pictures: full-screen backgrounds and the company logo ----------
-   Background pictures are saved once each at users/{id}/images/{picture id} and statuses
-   refer to them by id, so a status (and the door) stays small. The company logo comes in two
-   versions, white (for dark backgrounds) and black (for light ones), both at company/branding,
-   which everyone can see and only the owner can change. Each status picks white, black or none.
-   Pages call onPictures(redraw) to redraw when a picture arrives or changes. */
+/* ---------- Pictures: backgrounds and logos, each person's own ----------
+   Everything lives in the person's account at users/{id}/images/{picture id}:
+     logoWhite, logoBlack   their logo for dark and for light backgrounds
+     fav1, fav2             their two saved background pictures (Settings)
+     img…                   one-off pictures uploaded for a single status
+   Statuses refer to pictures by id, so a status (and the door) stays small, and changing
+   a saved picture or logo updates every status that uses it. Each status picks the white
+   logo, the black logo or none. Pages call onPictures(redraw) to redraw when one changes. */
 export const OWNER_EMAIL = "rimon.prop@gmail.com";
 const pictures = {};           // picture id -> data URL
-const companyLogo = { white: null, black: null };   // data URLs
 let picUnsubs = [];
 const picListeners = new Set();
 const picturesChanged = () => picListeners.forEach(f => { try { f(); } catch (e) {} });
 export const onPictures = f => { picListeners.add(f); return () => picListeners.delete(f); };
-/** The office's two background pictures (company/bg1, company/bg2), which statuses use as "fav1" and "fav2". */
-const officePics = { fav1: null, fav2: null };
-export const pictureUrl = id => (id && (officePics[id] || pictures[id])) || null;
+export const pictureUrl = id => (id && pictures[id]) || null;
+const LOGO_ID = { white: "logoWhite", black: "logoBlack" };
 /** The logo in that color, or the other one if only one was uploaded. */
-export const logoUrl = (which = "white") => companyLogo[which] || companyLogo[which === "white" ? "black" : "white"] || null;
-export const logoOf = which => companyLogo[which] || null;
+export const logoUrl = (which = "white") => logoOf(which) || logoOf(which === "white" ? "black" : "white");
+export const logoOf = which => pictures[LOGO_ID[which] || "logoWhite"] || null;
 export const pictureIds = () => Object.keys(pictures);
-function watchPictures(uid) {
+/** Ids that are always kept (never cleaned up as unused). */
+export const KEEP_PICTURES = ["logoWhite", "logoBlack", "fav1", "fav2"];
+function watchPictures(user) {
   picUnsubs.forEach(u => u()); picUnsubs = [];
   for (const k in pictures) delete pictures[k];
-  companyLogo.white = companyLogo.black = null;
-  officePics.fav1 = officePics.fav2 = null;
-  if (!uid) { picturesChanged(); return; }
-  picUnsubs.push(onSnapshot(collection(db, "users", uid, "images"), snap => {
+  if (!user) { picturesChanged(); return; }
+  let first = true;
+  picUnsubs.push(onSnapshot(collection(db, "users", user.uid, "images"), snap => {
     for (const k in pictures) delete pictures[k];
     snap.forEach(d => { const u = safePicture(d.data().data); if (u) pictures[d.id] = u; });
     picturesChanged();
-  }, () => {}));
-  for (const n of [1, 2]) picUnsubs.push(onSnapshot(doc(db, "company", "bg" + n), snap => {
-    officePics["fav" + n] = snap.exists() ? safePicture(snap.data().data) : null;
-    picturesChanged();
-  }, () => {}));
-  picUnsubs.push(onSnapshot(doc(db, "company", "branding"), snap => {
-    const d = snap.exists() ? snap.data() : {};
-    companyLogo.white = safePicture(d.logoWhite) || safePicture(d.logo);   // the first logo uploaded counts as the white one
-    companyLogo.black = safePicture(d.logoBlack);
-    picturesChanged();
+    if (first) { first = false; moveOfficeLogos(user); }
   }, () => {}));
 }
-/** Saves a background picture (a data URL already shrunk) and returns its id. */
+/** Logos and pictures uploaded while they were shared by the office move into the owner's own account, once. */
+async function moveOfficeLogos(user) {
+  if (String(user.email || "").toLowerCase() !== OWNER_EMAIL) return;
+  try {
+    const want = [];
+    const br = await getDoc(doc(db, "company", "branding")).catch(() => null);
+    if (br && br.exists()) {
+      const d = br.data();
+      want.push(["logoWhite", safePicture(d.logoWhite) || safePicture(d.logo)], ["logoBlack", safePicture(d.logoBlack)]);
+    }
+    for (const n of [1, 2]) {
+      const g = await getDoc(doc(db, "company", "bg" + n)).catch(() => null);
+      if (g && g.exists()) want.push(["fav" + n, safePicture(g.data().data)]);
+    }
+    for (const [id, url] of want) if (url && !pictures[id]) await savePictureAs(id, url);
+  } catch (e) { /* nothing to move */ }
+}
+/** Saves a one-off background picture (a data URL already shrunk) and returns its id. */
 export async function savePicture(dataUrl) {
   const id = "img" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-  await setDoc(doc(db, "users", uidNow, "images", id), { data: dataUrl, updatedAt: new Date().toISOString() });
-  pictures[id] = dataUrl;
+  await savePictureAs(id, dataUrl);
   return id;
 }
-/** The office's two background pictures. Statuses refer to them as "fav1"/"fav2", so changing one updates every status using it.
-    Only the owner can set them; everyone can use them. */
-export const FAVORITE_PICTURES = ["fav1", "fav2"];
-export async function saveOfficePicture(n, dataUrl) {
-  if (dataUrl) await setDoc(doc(db, "company", "bg" + n), { data: dataUrl, updatedAt: new Date().toISOString() });
-  else await deleteDoc(doc(db, "company", "bg" + n));
+async function savePictureAs(id, dataUrl) {
+  await setDoc(doc(db, "users", uidNow, "images", id), { data: dataUrl, updatedAt: new Date().toISOString() });
+  pictures[id] = dataUrl;
 }
-export const officePicture = n => officePics["fav" + n] || null;
 export const deletePicture = id => deleteDoc(doc(db, "users", uidNow, "images", id));
-/** Owner only: sets (or with null removes) the white or black company logo. */
-export const saveLogo = (which, dataUrl) => setDoc(doc(db, "company", "branding"),
-  { [which === "black" ? "logoBlack" : "logoWhite"]: dataUrl || null, ...(which === "black" ? {} : { logo: null }), updatedAt: new Date().toISOString() },
-  { merge: true });
+/** The two saved background pictures. Statuses use them as "fav1"/"fav2". */
+export const FAVORITE_PICTURES = ["fav1", "fav2"];
+export const saveFavorite = (n, dataUrl) => dataUrl ? savePictureAs("fav" + n, dataUrl) : deletePicture("fav" + n);
+export const favoritePicture = n => pictures["fav" + n] || null;
+/** Sets (or with null removes) the person's white or black logo. */
+export const saveLogo = (which, dataUrl) => dataUrl ? savePictureAs(LOGO_ID[which], dataUrl) : deletePicture(LOGO_ID[which]);
 
 /** The original single sign (from before accounts) moves to the owner's account the first time they sign in.
     For everyone else the old sign can't be read, so nothing is copied. */
@@ -99,7 +105,7 @@ export function watchAccount(onChange) {
   return onAuthStateChanged(auth, async user => {
     if (user) { useAccount(user.uid); await moveOldSign(); }
     else { statusRef = null; settingsRef = null; uidNow = null; }
-    watchPictures(user ? user.uid : null);
+    watchPictures(user);
     onChange(user);
   });
 }

@@ -420,7 +420,7 @@ legend{padding:0;margin-bottom:8px}
       </section>
 
       <section class="set">
-        <h3>Company logo</h3>
+        <h3>Logo</h3>
         <span class="msg" id="logoState"></span>
         <div class="logo-slots">
           <div class="logo-slot">
@@ -522,7 +522,7 @@ legend{padding:0;margin-bottom:8px}
 <script type="module">
 import { onSnapshot, setDoc, deleteField } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { statusRef, settingsRef, watchAccount, signIn, signOutNow, signInMessage, FONTS, DEFAULT_STATUS, paint, esc, hashPin,
-  safeColor, effectiveStatus, onPictures, pictureUrl, pictureIds, savePicture, deletePicture, logoUrl, logoOf, saveLogo, shrinkPicture, FAVORITE_PICTURES, saveOfficePicture, officePicture,
+  safeColor, effectiveStatus, onPictures, pictureUrl, pictureIds, savePicture, deletePicture, logoUrl, logoOf, saveLogo, shrinkPicture, FAVORITE_PICTURES, saveFavorite, favoritePicture, KEEP_PICTURES,
   OWNER_EMAIL, LOOK, lookOf, sameLook, newStatusId, starterStatuses, doorStatusId, doorBody } from "./sign-core.js";
 import { createColorPicker } from "./color-picker.js";
 import { makeReorderable } from "./reorder.js";
@@ -634,7 +634,7 @@ let cleaning = false;
 async function cleanPictures() {
   if (cleaning) return; cleaning = true;
   try {
-    const keep = new Set([...statuses.map(p => p.bgImg).filter(Boolean), ...FAVORITE_PICTURES]);
+    const keep = new Set([...statuses.map(p => p.bgImg).filter(Boolean), ...KEEP_PICTURES]);
     if (live && live.bgImg) keep.add(live.bgImg);
     if (draft && draft.bgImg) keep.add(draft.bgImg);
     for (const id of pictureIds()) if (!keep.has(id)) await deletePicture(id).catch(() => {});
@@ -1046,7 +1046,7 @@ async function saveName() {
 $("nameSave").onclick = saveName;
 $("nameTag").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); saveName(); } });
 
-/* Company logo: only the owner uploads the white and black versions; each status picks one (or none). */
+/* Logo: each person uploads their own white and black versions; each status picks one (or none). */
 const isOwner = () => !!user && String(user.email || "").toLowerCase() === OWNER_EMAIL;
 const LOGO_SLOTS = { white: "White", black: "Black" };
 function drawLogo() {
@@ -1057,11 +1057,9 @@ function drawLogo() {
     $("logoRm" + W).hidden = !url;
     $("logoPick" + W).textContent = url ? "Change" : "Upload";
   }
-  document.querySelectorAll(".owner-only").forEach(el => el.hidden = !isOwner() || !canUpload);
-  document.querySelectorAll(".owner-note").forEach(el => el.hidden = !isOwner());
-  $("logoState").textContent = isOwner()
-    ? "Everyone's sign can show these. Each person picks the white logo, the black logo or none for each status."
-    : "Set by the office. Pick the white logo, the black logo or none for each status in Edit statuses.";
+  document.querySelectorAll(".owner-only").forEach(el => el.hidden = !canUpload);
+  document.querySelectorAll(".owner-note").forEach(el => el.hidden = false);
+  $("logoState").textContent = "Your logo, in white for dark backgrounds and black for light ones. Turn it on for each status in Edit statuses and pick which one.";
   if (draft) drawForm();
 }
 for (const [which, W] of Object.entries(LOGO_SLOTS)) {
@@ -1088,11 +1086,9 @@ for (const [which, W] of Object.entries(LOGO_SLOTS)) {
 
 /* Background pictures saved in Settings (two spots) */
 function drawFavs() {
-  $("favState").textContent = isOwner()
-    ? "Upload two pictures for the whole office. Everyone can pick them as a status background (Background → Picture), and changing one here updates every status that uses it."
-    : "Set by the office. Pick them as a status background in Edit statuses (Background → Picture).";
+  $("favState").textContent = "Save two pictures, then pick them as a status background in Edit statuses (Background → Picture). Changing one here updates every status that uses it.";
   [1, 2].forEach(n => {
-    const url = officePicture(n), box = $("favPrev" + n);
+    const url = favoritePicture(n), box = $("favPrev" + n);
     box.style.backgroundImage = url ? `url('${url}')` : "";
     box.querySelector("span").hidden = !!url;
     $("favRm" + n).hidden = !url;
@@ -1104,7 +1100,7 @@ function drawFavs() {
     const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
     const m = $("favMsg"); m.className = "msg"; m.textContent = "Getting the picture ready…";
     try {
-      await saveOfficePicture(n, await shrinkPicture(f, { fit: [1920, 1200] }));
+      await saveFavorite(n, await shrinkPicture(f, { fit: [1920, 1200] }));
       m.className = "msg ok"; m.textContent = `Picture ${n} saved.`; drawFavs();
     } catch (err) { m.className = "msg err"; m.textContent = err && err.code ? failText(err) : "Couldn't use that picture. Try a different one."; }
   };
@@ -1114,7 +1110,7 @@ function drawFavs() {
     if (!armed) { armed = true; rm.classList.add("confirm"); rm.textContent = "Tap again";
       clearTimeout(t); t = setTimeout(() => { armed = false; rm.classList.remove("confirm"); rm.textContent = "Remove"; }, 4000); return; }
     armed = false; clearTimeout(t); rm.classList.remove("confirm"); rm.textContent = "Remove";
-    try { await saveOfficePicture(n, null); m.className = "msg"; m.textContent = `Picture ${n} removed. Statuses that used it show their color instead.`; }
+    try { await saveFavorite(n, null); m.className = "msg"; m.textContent = `Picture ${n} removed. Statuses that used it show their color instead.`; }
     catch (err) { m.className = "msg err"; m.textContent = failText(err); }
   };
 });

@@ -10,15 +10,15 @@ service cloud.firestore {
                    && docId in ['current', 'settings']
                    && request.resource.data.size() < 20;
     }
-    // Each person's background pictures (shrunk in the browser, under 1 MB each).
+    // Each person's logos and background pictures (shrunk in the browser, under 1 MB each).
     match /users/{uid}/images/{imgId} {
       allow read, delete: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
                             && request.resource.data.data is string
                             && request.resource.data.data.size() < 1000000;
     }
-    // The company logo (branding) and the office's two background pictures (bg1, bg2).
-    // Everyone signed in can see them; only the owner can change them.
+    // Left from when the logo and pictures were shared by the office. Logos and pictures now live
+    // in each person's own images; the owner's old shared ones are copied there once.
     match /company/{docId} {
       allow read: if request.auth != null && docId in ['branding', 'bg1', 'bg2'];
       allow write: if request.auth != null && docId in ['branding', 'bg1', 'bg2']
