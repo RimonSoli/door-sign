@@ -117,8 +117,9 @@ export const FONTS = {
   caveat: { name: "Handwritten", css: '"Caveat", "Comic Sans MS", cursive', w: 700 },
   pacifico: { name: "Script", css: '"Pacifico", "Brush Script MT", cursive', w: 400 },
   mono: { name: "Typewriter", css: '"Space Mono", ui-monospace, monospace', w: 700 },
-  // Like the WM Fares logo (Trajan); Cinzel is a free font cut from the same Roman capitals.
-  cinzel: { name: "WM Fares", css: '"Cinzel", "Trajan Pro", Georgia, serif', w: 700 }
+  // A bold Times-style serif (Tinos is the free web version of Times New Roman).
+  // Kept under the id "cinzel" so statuses that picked the earlier font switch over to this one.
+  cinzel: { name: "Bold Serif", css: '"Tinos", "Times New Roman", Times, serif', w: 700 }
 };
 
 export const DEFAULT_STATUS = {
