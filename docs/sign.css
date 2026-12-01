@@ -18,7 +18,7 @@ img{max-width:100%}
 .sign{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
   gap:.35em;text-align:center;overflow:hidden;container-type:inline-size;
   background:var(--s-bg,#2f6b4f);color:var(--s-fg,#fff)}
-.sign .s-logo{position:absolute;left:3.2cqi;top:3.2cqi;max-width:24cqi;max-height:11cqi;object-fit:contain;object-position:left top}
+.sign .s-logo{position:absolute;left:3.2cqi;top:3.2cqi;max-width:16.8cqi;max-height:7.7cqi;object-fit:contain;object-position:left top}
 .sign .s-name{position:absolute;right:3.2cqi;top:3.2cqi;max-width:44cqi;font-family:var(--ui);font-weight:700;font-size:clamp(.75rem,3.4cqi,2.4rem);line-height:1.1;text-align:right;overflow-wrap:anywhere}
 .sign.shadowed .s-text,.sign.shadowed .s-sub,.sign.shadowed .s-name,.sign.shadowed .s-meta{text-shadow:0 .04em .18em rgba(0,0,0,.6),0 0 .7em rgba(0,0,0,.3)}
 .sign.shadowed .s-emoji,.sign.shadowed .s-logo{filter:drop-shadow(0 .05em .15em rgba(0,0,0,.5))}

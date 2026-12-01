@@ -68,9 +68,6 @@ body.modal .toast{bottom:calc(env(safe-area-inset-bottom,0px) + 86px)}
 .sheet-head h2{margin:0;font-size:1.15rem;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sheet-body{flex:1 1 auto;overflow:auto;-webkit-overflow-scrolling:touch}
 .sheet-body .wrap{padding-block:16px calc(env(safe-area-inset-bottom,0px) + 110px);max-width:860px}
-.sheet-foot{flex:none;display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 16px calc(env(safe-area-inset-bottom,0px) + 10px);border-top:1px solid var(--line);background:var(--surface)}
-.sheet-foot .msg{flex-basis:100%;text-align:center}
-.sheet-foot .msg:empty{display:none}
 .dim{position:fixed;inset:0;z-index:30;background:rgba(20,24,21,.45);display:grid;align-items:end;justify-items:center}
 @media (min-width:700px){.dim{align-items:center}}
 .dialog{background:var(--surface);width:min(520px,100%);border-radius:18px 18px 0 0;padding:18px 16px calc(env(safe-area-inset-bottom,0px) + 16px);display:flex;flex-direction:column;gap:12px;box-shadow:0 -10px 40px rgba(0,0,0,.25)}
@@ -116,7 +113,12 @@ select,input[type=time],input[type=date]{background:var(--surface);border:1px so
 /* Edit statuses: one status in detail */
 .detail{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
 @media (max-width:760px){.detail{grid-template-columns:minmax(0,1fr)}}
-.pv-wrap{position:sticky;top:0;z-index:2;background:var(--bg);padding-bottom:8px;display:flex;flex-direction:column;gap:6px}
+.pv-wrap{position:sticky;top:0;z-index:2;background:var(--bg);padding-bottom:10px;display:flex;flex-direction:column;gap:8px}
+/* Save, Cancel and Delete sit right under the preview, so they're always in reach */
+.pv-actions{display:flex;gap:8px;justify-content:flex-end;align-items:center;flex-wrap:wrap}
+.pv-actions .btn{padding:9px 16px}
+.pv-actions #delBtn{margin-right:auto}
+.pv-wrap .msg:empty{display:none}
 .preview{aspect-ratio:16/10;border-radius:12px;border:6px solid #222;box-shadow:0 6px 24px rgba(0,0,0,.16)}
 .fields{display:flex;flex-direction:column;gap:20px}
 fieldset{border:0;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;min-width:0}
@@ -144,11 +146,20 @@ legend{padding:0;margin-bottom:8px}
 .switch input:disabled{opacity:.5}
 
 /* Settings */
-.logo-box{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.logo-box .logo-img{height:56px;max-width:180px;object-fit:contain;background:repeating-conic-gradient(#e4e7e2 0 25%,#fff 0 50%) 0 0/14px 14px;border:1px solid var(--line);border-radius:8px;padding:4px}
+.logo-slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.logo-slot{display:flex;flex-direction:column;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px}
+.logo-slot b{font-weight:600}
+.logo-slot small{color:var(--muted);font-size:.82rem;margin-top:-6px}
+.logo-prev{height:76px;border-radius:8px;display:grid;place-items:center;padding:8px;font-size:.85rem}
+.logo-prev.on-dark{background:#24324a;color:#c8cfda}
+.logo-prev.on-light{background:#f3f1ea;color:#6b6f68;border:1px solid var(--line)}
+.logo-prev img{max-height:100%;max-width:100%;object-fit:contain}
+.logo-slot .row .btn{flex:1 1 auto}
 .sched-list{display:flex;flex-direction:column;gap:8px}
 .sched-list:empty{display:none}
-.sched-item{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:8px 8px 8px 12px}
+.sched-item{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;width:100%;text-align:left;font:inherit;color:var(--fg);cursor:pointer}
+.sched-item:hover{border-color:var(--accent)}
+.sched-item .go{color:var(--muted);font-size:1.3rem;line-height:1}
 .sched-item .what{flex:1 1 auto;min-width:0}
 .sched-item .what b{display:block;font-weight:600}
 .sched-item .what span{font-size:.85rem;color:var(--muted)}
@@ -156,7 +167,8 @@ legend{padding:0;margin-bottom:8px}
 .chip-x{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:8px;padding:8px 11px;cursor:pointer;font-size:1rem;line-height:1;align-self:stretch}
 .chip-x:hover{color:var(--danger);border-color:var(--danger)}
 .chip-x.confirm{background:var(--danger);color:#fff;border-color:var(--danger);font-size:.8rem;font-weight:700;padding:0 12px}
-.sched-add{display:flex;flex-direction:column;gap:10px;border:1px dashed var(--line);border-radius:var(--radius);padding:12px}
+.dialog .seg{align-self:flex-start}
+.dialog.tall{max-height:calc(100dvh - 24px);overflow:auto}
 .days{display:flex;flex-wrap:wrap;gap:6px}
 .days button{width:44px;padding:7px 0;border:1px solid var(--line);background:var(--surface);border-radius:8px;cursor:pointer;font-weight:600;font-size:.85rem;color:var(--fg)}
 .days button[aria-pressed="true"]{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
@@ -214,6 +226,7 @@ legend{padding:0;margin-bottom:8px}
     </label>
     <span class="msg" id="quickNote"></span>
     <div class="row">
+      <button type="button" class="btn grow" id="quickFull">Full edit</button>
       <button type="button" class="btn grow" id="quickCancel">Cancel</button>
       <button type="submit" class="btn primary grow" id="quickSave">Save</button>
     </div>
@@ -241,6 +254,12 @@ legend{padding:0;margin-bottom:8px}
           <div class="pv-wrap">
             <span class="tag">How it looks on the door</span>
             <div class="sign preview" id="preview"></div>
+            <div class="pv-actions">
+              <button type="button" class="btn danger" id="delBtn">Delete</button>
+              <button type="button" class="btn" id="cancelBtn">Cancel</button>
+              <button type="button" class="btn primary" id="saveBtn">Save</button>
+            </div>
+            <span class="msg" id="detailMsg" role="status"></span>
           </div>
           <div class="fields">
             <fieldset>
@@ -287,19 +306,52 @@ legend{padding:0;margin-bottom:8px}
                 <label>Text color <button type="button" class="swb" id="fgSw" aria-label="Text color. Tap to change."></button></label>
               </div>
               <label class="switch" for="shadowOn"><span><b>Text shadow</b><small>Helps the words stand out, especially on pictures.</small></span><input type="checkbox" id="shadowOn"></label>
-              <label class="switch" for="logoOn"><span><b>Company logo</b><small id="logoHint">Shows the logo in the top left corner.</small></span><input type="checkbox" id="logoOn"></label>
+            </fieldset>
+            <fieldset>
+              <legend class="tag">Company logo</legend>
+              <div class="seg" role="group" aria-label="Company logo">
+                <button type="button" data-logo="" aria-pressed="false">None</button>
+                <button type="button" data-logo="white" aria-pressed="false">White logo</button>
+                <button type="button" data-logo="black" aria-pressed="false">Black logo</button>
+              </div>
+              <span class="msg" id="logoHint"></span>
             </fieldset>
           </div>
         </div>
       </form>
     </div>
   </div>
-  <div class="sheet-foot" id="detailFoot" hidden>
-    <button type="button" class="btn danger" id="delBtn">Delete</button>
-    <button type="button" class="btn grow" id="cancelBtn">Cancel</button>
-    <button type="button" class="btn primary grow" id="saveBtn">Save</button>
-    <span class="msg" id="detailMsg" role="status"></span>
-  </div>
+</div>
+
+<!-- One schedule: create or change it -->
+<div class="dim" id="schedDlg" hidden>
+  <form class="dialog tall" id="schedForm" role="dialog" aria-modal="true" aria-labelledby="schedTitle" autocomplete="off">
+    <h3 id="schedTitle">New schedule</h3>
+    <label class="f" for="schedStatus">Status
+      <select id="schedStatus"></select>
+    </label>
+    <div class="seg" role="group" aria-label="Kind of schedule">
+      <button type="button" id="kindDaily" aria-pressed="true">Daily times</button>
+      <button type="button" id="kindDates" aria-pressed="false">Date range</button>
+    </div>
+    <div id="dailyFields" style="display:flex;flex-direction:column;gap:10px">
+      <div class="row">
+        <label class="f" for="schedFrom">From<input type="time" id="schedFrom" value="08:00"></label>
+        <label class="f" for="schedTo">Until<input type="time" id="schedTo" value="08:30"></label>
+      </div>
+      <div class="days" id="schedDays" role="group" aria-label="Days"></div>
+    </div>
+    <div id="dateFields" class="row" hidden>
+      <label class="f" for="schedStart">First day<input type="date" id="schedStart"></label>
+      <label class="f" for="schedEnd">Last day<input type="date" id="schedEnd"></label>
+    </div>
+    <span class="msg" id="schedDlgMsg" role="status"></span>
+    <div class="row">
+      <button type="button" class="btn danger" id="schedDel" hidden>Delete</button>
+      <button type="button" class="btn grow" id="schedCancel">Cancel</button>
+      <button type="submit" class="btn primary grow" id="schedSave">Save</button>
+    </div>
+  </form>
 </div>
 
 <!-- Unsaved changes -->
@@ -336,14 +388,26 @@ legend{padding:0;margin-bottom:8px}
 
       <section class="set">
         <h3>Company logo</h3>
-        <div class="logo-box">
-          <img class="logo-img" id="logoImg" alt="Company logo" hidden>
-          <span class="msg" id="logoState"></span>
-        </div>
-        <div class="row" id="logoTools" hidden>
-          <label class="btn" for="logoInput" id="logoPick">Upload logo</label>
-          <input type="file" id="logoInput" accept="image/*" hidden>
-          <button type="button" class="btn danger" id="logoRemove" hidden>Remove logo</button>
+        <span class="msg" id="logoState"></span>
+        <div class="logo-slots">
+          <div class="logo-slot">
+            <b>White logo</b><small>For dark backgrounds</small>
+            <div class="logo-prev on-dark"><img id="logoImgWhite" alt="White logo" hidden><span id="logoNoneWhite">None yet</span></div>
+            <div class="row owner-only" hidden>
+              <label class="btn" for="logoInWhite" id="logoPickWhite">Upload</label>
+              <input type="file" id="logoInWhite" accept="image/*" hidden>
+              <button type="button" class="btn danger" id="logoRmWhite" hidden>Remove</button>
+            </div>
+          </div>
+          <div class="logo-slot">
+            <b>Black logo</b><small>For light backgrounds</small>
+            <div class="logo-prev on-light"><img id="logoImgBlack" alt="Black logo" hidden><span id="logoNoneBlack">None yet</span></div>
+            <div class="row owner-only" hidden>
+              <label class="btn" for="logoInBlack" id="logoPickBlack">Upload</label>
+              <input type="file" id="logoInBlack" accept="image/*" hidden>
+              <button type="button" class="btn danger" id="logoRmBlack" hidden>Remove</button>
+            </div>
+          </div>
         </div>
         <span class="msg" id="logoMsg" role="status"></span>
       </section>
@@ -352,28 +416,8 @@ legend{padding:0;margin-bottom:8px}
         <h3>Automatic schedule</h3>
         <span class="msg">Show a status on its own at set times. When the time is up, the door goes back to the status you last tapped.</span>
         <div class="sched-list" id="schedList"></div>
-        <div class="sched-add">
-          <label class="f" for="schedStatus">Status
-            <select id="schedStatus"></select>
-          </label>
-          <div class="seg" role="group" aria-label="Kind of schedule">
-            <button type="button" id="kindDaily" aria-pressed="true">Daily times</button>
-            <button type="button" id="kindDates" aria-pressed="false">Date range</button>
-          </div>
-          <div id="dailyFields" class="sched-add" style="border:0;padding:0">
-            <div class="row">
-              <label class="f" for="schedFrom">From<input type="time" id="schedFrom" value="08:00"></label>
-              <label class="f" for="schedTo">Until<input type="time" id="schedTo" value="08:30"></label>
-            </div>
-            <div class="days" id="schedDays" role="group" aria-label="Days"></div>
-          </div>
-          <div id="dateFields" class="row" hidden>
-            <label class="f" for="schedStart">First day<input type="date" id="schedStart"></label>
-            <label class="f" for="schedEnd">Last day<input type="date" id="schedEnd"></label>
-          </div>
-          <div><button type="button" class="btn" id="schedAdd">Add schedule</button></div>
-          <span class="msg" id="schedMsg" role="status"></span>
-        </div>
+        <div><button type="button" class="btn" id="schedNew">+ Create schedule</button></div>
+        <span class="msg" id="schedMsg" role="status"></span>
       </section>
 
       <section class="set">
@@ -417,7 +461,7 @@ legend{padding:0;margin-bottom:8px}
 <script type="module">
 import { onSnapshot, setDoc, deleteField } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { statusRef, settingsRef, watchAccount, signIn, signOutNow, signInMessage, FONTS, DEFAULT_STATUS, paint, esc, hashPin,
-  safeColor, effectiveStatus, onPictures, pictureUrl, pictureIds, savePicture, deletePicture, logoUrl, saveLogo, shrinkPicture,
+  safeColor, effectiveStatus, onPictures, pictureUrl, pictureIds, savePicture, deletePicture, logoUrl, logoOf, saveLogo, shrinkPicture,
   OWNER_EMAIL, LOOK, lookOf, sameLook, newStatusId, starterStatuses, doorStatusId, doorBody } from "./sign-core.js";
 import { createColorPicker } from "./color-picker.js";
 import { makeReorderable } from "./reorder.js";
@@ -613,6 +657,12 @@ function drawQuick() {
 }
 $("quickSub").oninput = drawQuick;
 $("quickCancel").onclick = () => hideLayer("quick");
+/* Full edit: swap this pop-up for Edit statuses, opened on the same status. */
+$("quickFull").onclick = () => {
+  const id = quickId;
+  swapLayer("quick", "editSheet");
+  openDetail(id);
+};
 $("quick").addEventListener("click", e => { if (e.target === $("quick")) hideLayer("quick"); });
 $("quickForm").onsubmit = async e => {
   e.preventDefault();
@@ -645,6 +695,12 @@ function hideLayer(id, fromHistory = false) {
   if (!stack.length) document.body.classList.remove("modal");
   if (!fromHistory) { ignorePop++; try { history.back(); } catch (e) { ignorePop--; } }
 }
+/** Replaces one open pop-up with another, keeping the same Back step. */
+function swapLayer(from, to) {
+  const i = stack.indexOf(from); if (i < 0) { showLayer(to); return; }
+  stack[i] = to; $(from).hidden = true; $(to).hidden = false;
+  try { history.replaceState({ layer: to }, ""); } catch (e) {}
+}
 let ignorePop = 0;
 addEventListener("popstate", () => {
   if (ignorePop) { ignorePop--; return; }
@@ -673,7 +729,7 @@ $("editBack").onclick = () => leaveDetail(() => {});
 function showView(v) {
   view = v;
   $("listView").hidden = v !== "list"; $("detailView").hidden = v !== "detail";
-  $("detailFoot").hidden = v !== "detail"; $("editBack").hidden = v !== "detail";
+  $("editBack").hidden = v !== "detail";
   $("editTitle").textContent = v === "list" ? "Edit statuses" : (editId ? "Edit status" : "New status");
   $("editClose").textContent = "Done";
   $("editBody").scrollTop = 0;
@@ -695,7 +751,7 @@ $("thumbs").onclick = e => {
 function openDetail(id) {
   const p = id ? statuses.find(x => x.id === id) : null;
   editId = p ? p.id : null;
-  draft = p ? lookOf(p) : lookOf({ text: "", sub: "", emoji: "", font: "bricolage", bg: "#2f6b4f", fg: "#ffffff", logo: true });
+  draft = p ? lookOf(p) : lookOf({ text: "", sub: "", emoji: "", font: "bricolage", bg: "#2f6b4f", fg: "#ffffff", logo: "white" });
   if (!p) draft.text = "";
   saved = JSON.stringify(draft);
   bgMode = draft.bgImg ? "picture" : draft.bg2 ? "gradient" : "color";
@@ -731,7 +787,7 @@ $("text").oninput = e => { draft.text = e.target.value; changed(); };
 $("sub").oninput = e => { draft.sub = e.target.value; changed(); };
 $("emojiCustom").oninput = e => { draft.emoji = e.target.value.trim(); changed(); };
 $("shadowOn").onchange = e => { draft.shadow = e.target.checked; changed(); };
-$("logoOn").onchange = e => { draft.logo = e.target.checked; changed(); };
+document.querySelectorAll("[data-logo]").forEach(b => b.onclick = () => { draft.logo = b.dataset.logo; changed(); });
 $("detailView").onsubmit = e => { e.preventDefault(); };
 $("detailView").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); e.target.blur(); } });
 
@@ -804,8 +860,11 @@ function drawForm() {
   $("picThumb").hidden = !pic; if (pic) $("picThumb").src = pic;
   $("picPick").textContent = draft.bgImg ? "Change picture" : "Choose picture";
   $("shadowOn").checked = !!draft.shadow;
-  $("logoOn").checked = draft.logo !== false;
-  $("logoHint").textContent = logoUrl() ? "Shows the company logo in the top left corner." : "Shows the company logo in the top left corner, once one is uploaded in Settings.";
+  document.querySelectorAll("[data-logo]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.logo === (draft.logo || ""))));
+  $("logoHint").textContent = !draft.logo ? "No logo on this status."
+    : !logoUrl(draft.logo) ? "Shows in the top left corner once a logo is uploaded in Settings."
+    : !logoOf(draft.logo) ? `There's no ${draft.logo} logo yet, so the ${draft.logo === "white" ? "black" : "white"} one shows for now.`
+    : draft.logo === "white" ? "The white logo suits dark backgrounds." : "The black logo suits light backgrounds.";
   $("saveBtn").disabled = !isDirty() && !!editId;
 }
 function drawPreview() {
@@ -866,37 +925,44 @@ async function saveName() {
 $("nameSave").onclick = saveName;
 $("nameTag").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); saveName(); } });
 
-/* Company logo: only the owner uploads it; everyone can turn it on or off per status. */
+/* Company logo: only the owner uploads the white and black versions; each status picks one (or none). */
 const isOwner = () => !!user && String(user.email || "").toLowerCase() === OWNER_EMAIL;
+const LOGO_SLOTS = { white: "White", black: "Black" };
 function drawLogo() {
-  const url = logoUrl();
-  $("logoImg").hidden = !url; if (url) $("logoImg").src = url;
-  $("logoTools").hidden = !isOwner();
-  $("logoRemove").hidden = !url;
-  $("logoPick").textContent = url ? "Change logo" : "Upload logo";
+  for (const [which, W] of Object.entries(LOGO_SLOTS)) {
+    const url = logoOf(which);
+    $("logoImg" + W).hidden = !url; if (url) $("logoImg" + W).src = url;
+    $("logoNone" + W).hidden = !!url;
+    $("logoRm" + W).hidden = !url;
+    $("logoPick" + W).textContent = url ? "Change" : "Upload";
+  }
+  document.querySelectorAll(".owner-only").forEach(el => el.hidden = !isOwner());
   $("logoState").textContent = isOwner()
-    ? (url ? "Everyone's sign can show this logo. Each person turns it on or off per status." : "No logo yet. Upload one and everyone can show it on their sign.")
-    : (url ? "Set by the office. Turn it on or off for each status in Edit statuses." : "The office hasn't uploaded a logo yet.");
+    ? "Everyone's sign can show these. Each person picks the white logo, the black logo or none for each status."
+    : "Set by the office. Pick the white logo, the black logo or none for each status in Edit statuses.";
   if (draft) drawForm();
 }
-$("logoInput").onchange = async e => {
-  const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
-  const m = $("logoMsg"); m.className = "msg"; m.textContent = "Uploading…";
-  try {
-    const url = await shrinkPicture(f, { fit: [800, 400], type: "image/png", maxChars: 600000 });
-    await saveLogo(url);
-    m.className = "msg ok"; m.textContent = "Logo saved. It shows on every sign that has it turned on.";
-  } catch (err) { m.className = "msg err"; m.textContent = err && err.code ? failText(err) : "Couldn't use that picture. Try a different one."; }
-};
-let logoDelArmed = false;
-$("logoRemove").onclick = async () => {
-  const m = $("logoMsg");
-  if (!logoDelArmed) { logoDelArmed = true; $("logoRemove").classList.add("confirm"); $("logoRemove").textContent = "Tap again to remove";
-    setTimeout(() => { logoDelArmed = false; $("logoRemove").classList.remove("confirm"); $("logoRemove").textContent = "Remove logo"; }, 4000); return; }
-  logoDelArmed = false; $("logoRemove").classList.remove("confirm"); $("logoRemove").textContent = "Remove logo";
-  try { await saveLogo(null); m.className = "msg"; m.textContent = "Logo removed."; }
-  catch (err) { m.className = "msg err"; m.textContent = failText(err); }
-};
+for (const [which, W] of Object.entries(LOGO_SLOTS)) {
+  $("logoIn" + W).onchange = async e => {
+    const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
+    const m = $("logoMsg"); m.className = "msg"; m.textContent = "Uploading…";
+    try {
+      const url = await shrinkPicture(f, { fit: [800, 400], type: "image/png", maxChars: 420000 });
+      await saveLogo(which, url);
+      m.className = "msg ok"; m.textContent = `${W} logo saved.`;
+    } catch (err) { m.className = "msg err"; m.textContent = err && err.code ? failText(err) : "Couldn't use that picture. Try a different one."; }
+  };
+  let armed = false, t = null;
+  const rm = $("logoRm" + W);
+  rm.onclick = async () => {
+    const m = $("logoMsg");
+    if (!armed) { armed = true; rm.classList.add("confirm"); rm.textContent = "Tap again";
+      clearTimeout(t); t = setTimeout(() => { armed = false; rm.classList.remove("confirm"); rm.textContent = "Remove"; }, 4000); return; }
+    armed = false; clearTimeout(t); rm.classList.remove("confirm"); rm.textContent = "Remove";
+    try { await saveLogo(which, null); m.className = "msg"; m.textContent = `${W} logo removed.`; }
+    catch (err) { m.className = "msg err"; m.textContent = failText(err); }
+  };
+}
 
 /* Lock code */
 function drawLockState() {
@@ -937,21 +1003,40 @@ function describeSchedule(sc) {
   return `${describeDays(sc.days || [])}, ${fmtTime(sc.start)} to ${fmtTime(sc.end)}`;
 }
 function drawSchedules() {
-  const sel = $("schedStatus"), keep = sel.value;
-  sel.innerHTML = statuses.length
-    ? statuses.map(p => `<option value="${esc(p.id)}">${esc((p.emoji ? p.emoji + " " : "") + p.text)}</option>`).join("")
-    : `<option value="">Make a status first</option>`;
-  if (statuses.some(p => p.id === keep)) sel.value = keep;
-  $("schedAdd").disabled = !statuses.length;
+  $("schedNew").disabled = !statuses.length;
   const active = live ? effectiveStatus(live, { statuses, schedules }, new Date()).scheduled : null;
   $("schedList").innerHTML = schedules.map(sc => {
     const p = statuses.find(x => x.id === sc.statusId);
     const name = p ? (p.emoji ? p.emoji + " " : "") + p.text : "(deleted status)";
     const on = active && active.schedule.id === sc.id;
-    return `<div class="sched-item"><div class="what"><b>${esc(name)}</b><span>${esc(describeSchedule(sc))}</span></div>`
-      + (on ? `<span class="now">On now</span>` : "")
-      + `<button type="button" class="chip-x" data-sdel="${esc(sc.id)}" aria-label="Delete schedule for ${esc(name)}">×</button></div>`;
+    return `<button type="button" class="sched-item" data-sid="${esc(sc.id)}" aria-label="Change the schedule for ${esc(name)}">`
+      + `<span class="what"><b>${esc(name)}</b><span>${esc(describeSchedule(sc))}</span></span>`
+      + (on ? `<span class="now">On now</span>` : "") + `<span class="go" aria-hidden="true">›</span></button>`;
   }).join("");
+}
+$("schedList").onclick = e => { const b = e.target.closest("[data-sid]"); if (b) openSchedule(b.dataset.sid); };
+$("schedNew").onclick = () => openSchedule(null);
+
+/* The schedule pop-up: create a new one, or change or delete one you made. */
+let schedEditId = null;
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+function openSchedule(id) {
+  const sc = id ? schedules.find(x => x.id === id) : null;
+  schedEditId = sc ? sc.id : null;
+  $("schedTitle").textContent = sc ? "Edit schedule" : "New schedule";
+  $("schedDel").hidden = !sc; resetSchedDelete();
+  $("schedStatus").innerHTML = statuses.map(p => `<option value="${esc(p.id)}">${esc((p.emoji ? p.emoji + " " : "") + p.text)}</option>`).join("")
+    + (sc && !statuses.some(p => p.id === sc.statusId) ? `<option value="" selected>(deleted status, pick another)</option>` : "");
+  const t = new Date(), w = new Date(t); w.setDate(w.getDate() + 6);
+  schedKind = sc ? sc.type : "daily";
+  schedDays = sc && sc.type === "daily" ? [...(sc.days || [])] : [1, 2, 3, 4, 5];
+  $("schedFrom").value = sc && sc.type === "daily" ? sc.start : "08:00";
+  $("schedTo").value = sc && sc.type === "daily" ? sc.end : "08:30";
+  $("schedStart").value = sc && sc.type === "dates" ? sc.start : ymd(t);
+  $("schedEnd").value = sc && sc.type === "dates" ? sc.end : ymd(w);
+  if (sc && statuses.some(p => p.id === sc.statusId)) $("schedStatus").value = sc.statusId;
+  $("schedDlgMsg").textContent = ""; $("schedDlgMsg").className = "msg";
+  drawSchedForm(); showLayer("schedDlg");
 }
 function drawSchedForm() {
   $("kindDaily").setAttribute("aria-pressed", String(schedKind === "daily"));
@@ -968,17 +1053,17 @@ $("schedDays").onclick = e => {
   schedDays = schedDays.includes(d) ? schedDays.filter(x => x !== d) : [...schedDays, d];
   drawSchedForm();
 };
-$("schedSet").addEventListener("keydown", e => { if (e.key === "Enter") e.preventDefault(); });
+$("schedCancel").onclick = () => hideLayer("schedDlg");
+$("schedDlg").addEventListener("click", e => { if (e.target === $("schedDlg")) hideLayer("schedDlg"); });
 async function writeSchedules(list, okMsg) {
-  const m = $("schedMsg"); m.className = "msg";
-  try {
-    await setDoc(settingsRef, { schedules: list, updatedAt: new Date().toISOString() }, { merge: true });
-    m.className = "msg ok"; m.textContent = okMsg; setTimeout(() => { if (m.textContent === okMsg) m.textContent = ""; }, 5000);
-    return true;
-  } catch (err) { m.className = "msg err"; m.textContent = failText(err); return false; }
+  await setDoc(settingsRef, { schedules: list, updatedAt: new Date().toISOString() }, { merge: true });
+  schedules = list; drawSchedules(); drawHome();
+  const m = $("schedMsg"); m.className = "msg ok"; m.textContent = okMsg;
+  setTimeout(() => { if (m.textContent === okMsg) m.textContent = ""; }, 5000);
 }
-$("schedAdd").onclick = async () => {
-  const m = $("schedMsg"); m.className = "msg err";
+$("schedForm").onsubmit = async e => {
+  e.preventDefault();
+  const m = $("schedDlgMsg"); m.className = "msg err";
   const statusId = $("schedStatus").value;
   if (!statusId) { m.textContent = "Pick a status first."; return; }
   let sc;
@@ -994,29 +1079,27 @@ $("schedAdd").onclick = async () => {
     if (end < start) { m.textContent = "The last day is before the first day."; return; }
     sc = { type: "dates", start, end };
   }
-  if (schedules.length >= 40) { m.textContent = "You can keep up to 40 schedules. Delete one to add another."; return; }
-  sc = { id: "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), statusId, ...sc };
+  if (!schedEditId && schedules.length >= 40) { m.textContent = "You can keep up to 40 schedules. Delete one to add another."; return; }
+  sc = { id: schedEditId || "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), statusId, ...sc };
+  const list = schedEditId ? schedules.map(x => x.id === schedEditId ? sc : x) : [...schedules, sc];
   const p = statuses.find(x => x.id === statusId);
-  $("schedAdd").disabled = true;
-  await writeSchedules([...schedules, sc], `Scheduled "${p ? p.text : "status"}": ${describeSchedule(sc)}.`);
-  $("schedAdd").disabled = false;
+  $("schedSave").disabled = true;
+  try {
+    await writeSchedules(list, `${schedEditId ? "Updated" : "Scheduled"} "${p ? p.text : "status"}": ${describeSchedule(sc)}.`);
+    hideLayer("schedDlg");
+  } catch (err) { m.textContent = failText(err); }
+  $("schedSave").disabled = false;
 };
-let pendingSchedDelete = null, schedDelTimer = null;
-$("schedList").onclick = async e => {
-  const del = e.target.closest("[data-sdel]"); if (!del) return;
-  const id = del.dataset.sdel;
-  if (pendingSchedDelete !== id) {
-    document.querySelectorAll("#schedList .chip-x.confirm").forEach(x => { x.classList.remove("confirm"); x.textContent = "×"; });
-    pendingSchedDelete = id; del.classList.add("confirm"); del.textContent = "Delete?";
-    clearTimeout(schedDelTimer);
-    schedDelTimer = setTimeout(() => { pendingSchedDelete = null; del.classList.remove("confirm"); del.textContent = "×"; }, 4000);
-    return;
-  }
-  pendingSchedDelete = null; clearTimeout(schedDelTimer);
-  await writeSchedules(schedules.filter(x => x.id !== id), "Schedule deleted.");
+let schedDelArmed = false, schedDelT = null;
+function resetSchedDelete() { schedDelArmed = false; clearTimeout(schedDelT); $("schedDel").classList.remove("confirm"); $("schedDel").textContent = "Delete"; }
+$("schedDel").onclick = async () => {
+  if (!schedEditId) return;
+  if (!schedDelArmed) { schedDelArmed = true; $("schedDel").classList.add("confirm"); $("schedDel").textContent = "Tap again";
+    clearTimeout(schedDelT); schedDelT = setTimeout(resetSchedDelete, 4000); return; }
+  resetSchedDelete();
+  try { await writeSchedules(schedules.filter(x => x.id !== schedEditId), "Schedule deleted."); hideLayer("schedDlg"); }
+  catch (err) { $("schedDlgMsg").className = "msg err"; $("schedDlgMsg").textContent = failText(err); }
 };
-{ const t = new Date(); const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-  $("schedStart").value = ymd(t); const e = new Date(t); e.setDate(e.getDate() + 6); $("schedEnd").value = ymd(e); }
 drawSchedForm();
 
 // Schedules start and stop on their own: keep the glow and "On now" current.

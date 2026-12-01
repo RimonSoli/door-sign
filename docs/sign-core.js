@@ -21,23 +21,26 @@ function useAccount(uid) {
 
 /* ---------- Pictures: full-screen backgrounds and the company logo ----------
    Background pictures are saved once each at users/{id}/images/{picture id} and statuses
-   refer to them by id, so a status (and the door) stays small. The company logo is one
-   picture at company/branding that everyone can see and only the owner can change.
+   refer to them by id, so a status (and the door) stays small. The company logo comes in two
+   versions, white (for dark backgrounds) and black (for light ones), both at company/branding,
+   which everyone can see and only the owner can change. Each status picks white, black or none.
    Pages call onPictures(redraw) to redraw when a picture arrives or changes. */
 export const OWNER_EMAIL = "rimon.prop@gmail.com";
 const pictures = {};           // picture id -> data URL
-let companyLogo = null;        // data URL or null
+const companyLogo = { white: null, black: null };   // data URLs
 let picUnsubs = [];
 const picListeners = new Set();
 const picturesChanged = () => picListeners.forEach(f => { try { f(); } catch (e) {} });
 export const onPictures = f => { picListeners.add(f); return () => picListeners.delete(f); };
 export const pictureUrl = id => (id && pictures[id]) || null;
-export const logoUrl = () => companyLogo;
+/** The logo in that color, or the other one if only one was uploaded. */
+export const logoUrl = (which = "white") => companyLogo[which] || companyLogo[which === "white" ? "black" : "white"] || null;
+export const logoOf = which => companyLogo[which] || null;
 export const pictureIds = () => Object.keys(pictures);
 function watchPictures(uid) {
   picUnsubs.forEach(u => u()); picUnsubs = [];
   for (const k in pictures) delete pictures[k];
-  companyLogo = null;
+  companyLogo.white = companyLogo.black = null;
   if (!uid) { picturesChanged(); return; }
   picUnsubs.push(onSnapshot(collection(db, "users", uid, "images"), snap => {
     for (const k in pictures) delete pictures[k];
@@ -45,7 +48,9 @@ function watchPictures(uid) {
     picturesChanged();
   }, () => {}));
   picUnsubs.push(onSnapshot(doc(db, "company", "branding"), snap => {
-    companyLogo = snap.exists() ? safePicture(snap.data().logo) : null;
+    const d = snap.exists() ? snap.data() : {};
+    companyLogo.white = safePicture(d.logoWhite) || safePicture(d.logo);   // the first logo uploaded counts as the white one
+    companyLogo.black = safePicture(d.logoBlack);
     picturesChanged();
   }, () => {}));
 }
@@ -57,8 +62,10 @@ export async function savePicture(dataUrl) {
   return id;
 }
 export const deletePicture = id => deleteDoc(doc(db, "users", uidNow, "images", id));
-/** Owner only: sets (or with null removes) the company logo shown on everyone's sign. */
-export const saveLogo = dataUrl => setDoc(doc(db, "company", "branding"), { logo: dataUrl || null, updatedAt: new Date().toISOString() });
+/** Owner only: sets (or with null removes) the white or black company logo. */
+export const saveLogo = (which, dataUrl) => setDoc(doc(db, "company", "branding"),
+  { [which === "black" ? "logoBlack" : "logoWhite"]: dataUrl || null, ...(which === "black" ? {} : { logo: null }), updatedAt: new Date().toISOString() },
+  { merge: true });
 
 /** The original single sign (from before accounts) moves to the owner's account the first time they sign in.
     For everyone else the old sign can't be read, so nothing is copied. */
@@ -114,7 +121,7 @@ export const FONTS = {
 
 export const DEFAULT_STATUS = {
   text: "Available", sub: "Come on in", emoji: "👋", font: "bricolage",
-  bg: "#2f6b4f", bg2: "", fg: "#ffffff", bgImg: "", shadow: false, logo: true, updatedAt: null
+  bg: "#2f6b4f", bg2: "", fg: "#ffffff", bgImg: "", shadow: false, logo: "white", updatedAt: null
 };
 
 /** The parts of a status that make up how it looks (everything except its id and time). */
@@ -125,9 +132,11 @@ export function lookOf(s) {
     text: String(s.text || "").trim() || "Available", sub: String(s.sub || "").trim(), emoji: s.emoji || "",
     font: FONTS[s.font] ? s.font : "bricolage", bg: safeColor(s.bg) || "#2f6b4f", bg2: safeColor(s.bg2) || "",
     fg: safeColor(s.fg) || "#ffffff", bgImg: typeof s.bgImg === "string" ? s.bgImg : "",
-    shadow: !!s.shadow, logo: s.logo !== false
+    shadow: !!s.shadow, logo: logoChoice(s.logo)
   };
 }
+/** A status's logo setting: "white", "black" or "" (none). Older statuses said true or false. */
+export function logoChoice(v) { return v === "black" ? "black" : (v === false || v === "" || v === "none") ? "" : "white"; }
 export function sameLook(a, b) { const x = lookOf(a), y = lookOf(b); return LOOK.every(k => x[k] === y[k]); }
 export const newStatusId = () => "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 /** A new account's first list of statuses. */
@@ -174,7 +183,7 @@ export function paint(el, s, { meta = true, animate = true, name = "" } = {}) {
   const bg2 = safeColor(s.bg2) || "";
   const fg = safeColor(s.fg) || "#ffffff";
   const pic = pictureUrl(s.bgImg);
-  const logo = s.logo !== false ? companyLogo : null;
+  const lc = logoChoice(s.logo), logo = lc ? logoUrl(lc) : null;
   const shadow = !!s.shadow;
   name = String(name || "").trim();
   const key = JSON.stringify([s.text || "", s.sub || "", s.emoji || "", s.font || "", bg, bg2, fg,
