@@ -15,11 +15,11 @@
 <title>Door Sign</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Fraunces:opsz,wght@9..144,600&family=Caveat:wght@700&family=Bebas+Neue&family=Pacifico&family=Space+Mono:wght@700&family=Archivo+Black&family=Tinos:wght@700&display=swap">
-<link rel="stylesheet" href="sign.css?v=20261130220437">
+<link rel="stylesheet" href="sign.css?v=20261201104549">
 <script>
 /* Always run the newest version: GitHub Pages and the Android app keep saved copies of pages for a while,
    so check the published version number and reload with a fresh copy when it has changed. */
-window.DOOR_SIGN_BUILD = "20261130220437";
+window.DOOR_SIGN_BUILD = "20261201104549";
 (function () {
   function check() { try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
@@ -434,13 +434,16 @@ legend{padding:0;margin-bottom:8px}
     <div class="wrap">
       <section class="set">
         <h3>Name tag</h3>
-        <span class="msg">Shown in the top right corner of your door sign. Turn it on or off for each status in Edit statuses.</span>
+        <span class="msg">Shown in the top right corner of your door sign, with your position in smaller text under it. Turn it on or off for each status in Edit statuses.</span>
         <div class="row">
           <label class="f" for="nameTag">Name
-            <input type="text" id="nameTag" maxlength="40" placeholder="e.g. Rimon Fares" enterkeyhint="done">
+            <input type="text" id="nameTag" maxlength="40" placeholder="e.g. Rimon Fares" enterkeyhint="next">
           </label>
-          <button type="button" class="btn" id="nameSave">Save</button>
+          <label class="f" for="position">Position (optional)
+            <input type="text" id="position" maxlength="40" placeholder="e.g. President" enterkeyhint="done">
+          </label>
         </div>
+        <div><button type="button" class="btn" id="nameSave">Save</button></div>
         <span class="msg" id="nameMsg" role="status"></span>
       </section>
 
@@ -544,9 +547,9 @@ legend{padding:0;margin-bottom:8px}
 import { onSnapshot, setDoc, deleteField } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { statusRef, settingsRef, watchAccount, signIn, signOutNow, signInMessage, FONTS, DEFAULT_STATUS, paint, esc, hashPin,
   safeColor, effectiveStatus, onPictures, pictureUrl, pictureIds, savePicture, deletePicture, logoUrl, logoOf, saveLogo, shrinkPicture, FAVORITE_PICTURES, saveFavorite, favoritePicture, KEEP_PICTURES,
-  OWNER_EMAIL, LOOK, lookOf, sameLook, newStatusId, starterStatuses, doorStatusId, doorBody, nameOf } from "./sign-core.js?v=20261130220437";
-import { createColorPicker } from "./color-picker.js?v=20261130220437";
-import { makeReorderable } from "./reorder.js?v=20261130220437";
+  OWNER_EMAIL, LOOK, lookOf, sameLook, newStatusId, starterStatuses, doorStatusId, doorBody, nameOf } from "./sign-core.js?v=20261201104549";
+import { createColorPicker } from "./color-picker.js?v=20261201104549";
+import { makeReorderable } from "./reorder.js?v=20261201104549";
 
 const $ = id => document.getElementById(id);
 
@@ -567,14 +570,14 @@ const backToSignSoon = () => { if (inTablet) { try { appBridge.saved(); } catch 
 const EMOJIS = ["👋","🤝","🥪","☕","🚻","🏖️","✈️","📞","💻","🎧","🔕","⏰","🌙","🤒","🏃","🚗","🎉","📚","🙏","⛔","✅","❤️","🍕","😊"];
 const MAX_STATUSES = 50;
 
-let user = null, live = null, settings = {}, statuses = [], schedules = [], palette = [], pinHash = null, nameTag = "";
+let user = null, live = null, settings = {}, statuses = [], schedules = [], palette = [], pinHash = null, nameTag = "", position = "";
 let unsubs = [], migrating = false;
 
 /* ---------- Sign-in ---------- */
 // Everyone signs in with their own account and only ever sees their own sign.
 watchAccount(u => {
   unsubs.forEach(f => f()); unsubs = [];
-  user = u; live = null; settings = {}; statuses = []; schedules = []; palette = []; pinHash = null; nameTag = "";
+  user = u; live = null; settings = {}; statuses = []; schedules = []; palette = []; pinHash = null; nameTag = ""; position = "";
   closeAll();
   $("loginForm").hidden = !!u; $("home").hidden = !u;
   drawHome(); drawSchedules(); drawLogo();
@@ -603,6 +606,10 @@ watchAccount(u => {
     }
     schedules = Array.isArray(d.schedules) ? d.schedules.filter(x => x && typeof x.id === "string") : [];
     palette = Array.isArray(d.palette) ? d.palette.filter(c => typeof c === "string") : [];
+    if (typeof d.position === "string" && d.position !== position) {
+      position = d.position;
+      if (document.activeElement !== $("position")) $("position").value = position;
+    }
     if (typeof d.nameTag === "string" && d.nameTag !== nameTag) {
       nameTag = d.nameTag;
       if (document.activeElement !== $("nameTag")) $("nameTag").value = nameTag;
@@ -693,7 +700,7 @@ function drawHome(force = false) {
   box.querySelectorAll(".card").forEach(card => {
     const p = statuses.find(x => x.id === card.dataset.id); if (!p) return;
     const tile = card.querySelector(".tile");
-    paint(tile, p, { meta: false, animate: false, name: nameTag });
+    paint(tile, p, { meta: false, animate: false, name: nameTag, role: position });
     // A picture-only status (no main text, no second line) has no text to edit, so no Edit button.
     card.querySelector(".mini").hidden = !p.text && !p.sub;
     tile.setAttribute("aria-label", nameOf(p) + (p.text && p.sub ? ", " + p.sub : "") + (p.id === onId ? " (on the door)" : ""));
@@ -742,7 +749,7 @@ function drawQuick(sub) {
   const p = statuses.find(x => x.id === quickId); if (!p) return;
   const box = $("quickPrev");
   delete box.dataset.key;
-  paint(box, { ...p, sub: "·" }, { meta: false, animate: false, name: nameTag });
+  paint(box, { ...p, sub: "·" }, { meta: false, animate: false, name: nameTag, role: position });
   const old = box.querySelector(".s-sub");
   const input = document.createElement("input");
   Object.assign(input, { type: "text", id: "quickSub", className: "s-sub q-input", maxLength: 90, value: sub, placeholder: "Add a second line" });
@@ -836,7 +843,7 @@ function drawThumbs() {
     + `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`).join("")
     + (statuses.length < MAX_STATUSES ? `<button type="button" class="add-tile" id="addNew">+ New status</button>` : "");
   $("thumbs").querySelectorAll("[data-e]").forEach(el => {
-    const p = statuses.find(x => x.id === el.dataset.e); if (p) paint(el, p, { meta: false, animate: false, name: nameTag });
+    const p = statuses.find(x => x.id === el.dataset.e); if (p) paint(el, p, { meta: false, animate: false, name: nameTag, role: position });
   });
 }
 $("thumbs").onclick = e => {
@@ -849,7 +856,7 @@ let delAskId = null;
 function askDelete(id) {
   const p = statuses.find(x => x.id === id); if (!p) return;
   delAskId = id;
-  paint($("delPrev"), p, { meta: false, animate: false, name: nameTag });
+  paint($("delPrev"), p, { meta: false, animate: false, name: nameTag, role: position });
   $("delAskTitle").textContent = `Delete "${nameOf(p)}"?`;
   $("delAskNote").textContent = onDoorByTap(id)
     ? "It's on your door right now. The door keeps showing it until you tap another status."
@@ -1004,7 +1011,7 @@ function drawForm() {
   drawPicChoices();
   $("shadowOn").checked = !!draft.shadow;
   $("nameOn").checked = draft.showName !== false;
-  $("nameHint").textContent = nameTag ? `Shows "${nameTag}" in the top right corner.` : "Shows your name in the top right corner, once you set it in Settings.";
+  $("nameHint").textContent = nameTag ? `Shows "${nameTag}"${position ? " and " + position : ""} in the top right corner.` : "Shows your name in the top right corner, once you set it in Settings.";
   $("logoOn").checked = !!draft.logo;
   $("logoPick").hidden = !draft.logo;
   document.querySelectorAll("[data-logo]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.logo === (draft.logo || ""))));
@@ -1016,7 +1023,7 @@ function drawForm() {
 }
 function drawPreview() {
   if (!draft || view !== "detail") return;
-  paint($("preview"), { ...draft }, { meta: false, animate: false, name: nameTag });
+  paint($("preview"), { ...draft }, { meta: false, animate: false, name: nameTag, role: position });
 }
 
 async function saveDetail() {
@@ -1056,20 +1063,21 @@ $("delBtn").onclick = async () => {
 };
 
 /* ---------- Settings ---------- */
-$("openSettings").onclick = () => { $("nameTag").value = nameTag; drawLogo(); drawFavs(); drawSchedules(); showLayer("setSheet"); $("setSheet").querySelector(".sheet-body").scrollTop = 0; };
+$("openSettings").onclick = () => { $("nameTag").value = nameTag; $("position").value = position; drawLogo(); drawFavs(); drawSchedules(); showLayer("setSheet"); $("setSheet").querySelector(".sheet-body").scrollTop = 0; };
 $("setClose").onclick = () => hideLayer("setSheet");
 
 /* Name tag */
 async function saveName() {
   const m = $("nameMsg"); m.className = "msg";
-  const v = $("nameTag").value.trim();
+  const v = $("nameTag").value.trim(), r = $("position").value.trim();
   try {
-    await setDoc(settingsRef, { nameTag: v, updatedAt: new Date().toISOString() }, { merge: true });
-    nameTag = v; m.className = "msg ok"; m.textContent = v ? "Saved. Your door shows it now." : "Name tag removed from your door.";
+    await setDoc(settingsRef, { nameTag: v, position: r, updatedAt: new Date().toISOString() }, { merge: true });
+    nameTag = v; position = r; m.className = "msg ok"; m.textContent = v || r ? "Saved. Your door shows it now." : "Name tag removed from your door.";
   } catch (err) { m.className = "msg err"; m.textContent = failText(err); }
 }
 $("nameSave").onclick = saveName;
-$("nameTag").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); saveName(); } });
+$("nameTag").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); $("position").focus(); } });
+$("position").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); saveName(); } });
 
 /* Logo: each person uploads their own white and black versions; each status picks one (or none). */
 const isOwner = () => !!user && String(user.email || "").toLowerCase() === OWNER_EMAIL;

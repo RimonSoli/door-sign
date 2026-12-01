@@ -201,9 +201,9 @@ export function fmtUpdated(iso) {
 // The sign is rebuilt only when something visible changed. Otherwise just the small
 // "Updated …" line is refreshed, so live updates and the once-a-minute refresh never
 // make the sign flicker. With animate: true, a real change plays a short grow-in.
-//   name: the person's name tag, shown top right (the door sign and the editor's preview)
+//   name: the person's name tag, shown top right; role: their position (e.g. CFO), in smaller text under it
 //   meta: show the "Updated …" line
-export function paint(el, s, { meta = true, animate = true, name = "" } = {}) {
+export function paint(el, s, { meta = true, animate = true, name = "", role = "" } = {}) {
   const f = FONTS[s.font] || FONTS.bricolage;
   const bg = safeColor(s.bg) || "#2f6b4f";
   const bg2 = safeColor(s.bg2) || "";
@@ -212,8 +212,9 @@ export function paint(el, s, { meta = true, animate = true, name = "" } = {}) {
   const lc = logoChoice(s.logo), logo = lc ? logoUrl(lc) : null;
   const shadow = !!s.shadow;
   name = s.showName === false ? "" : String(name || "").trim();   // each status can hide the name tag
+  role = s.showName === false ? "" : String(role || "").trim();
   const key = JSON.stringify([s.text || "", s.sub || "", s.emoji || "", s.font || "", bg, bg2, fg,
-    s.bgImg || "", tail(pic), tail(logo), shadow, name]);
+    s.bgImg || "", tail(pic), tail(logo), shadow, name, role]);
   const metaText = meta && s.updatedAt ? fmtUpdated(s.updatedAt) : "";
 
   if (el.dataset.key === key) {
@@ -232,8 +233,10 @@ export function paint(el, s, { meta = true, animate = true, name = "" } = {}) {
   el.classList.toggle("shadowed", shadow);
   el.innerHTML =
     // Logo (left) and name tag (right) share one row, so the name lines up with the middle of the logo.
-    (logo || name ? `<div class="s-top">` + (logo ? `<img class="s-logo" src="${logo}" alt="">` : "")
-      + (name ? `<div class="s-name">${esc(name)}</div>` : "") + `</div>` : "") +
+    // The name and position sit together as one block, centered on the logo's middle.
+    (logo || name || role ? `<div class="s-top">` + (logo ? `<img class="s-logo" src="${logo}" alt="">` : "")
+      + (name || role ? `<div class="s-name">` + (name ? `<div class="s-nm">${esc(name)}</div>` : "")
+        + (role ? `<div class="s-role">${esc(role)}</div>` : "") + `</div>` : "") + `</div>` : "") +
     (s.emoji ? `<div class="s-emoji">${esc(s.emoji)}</div>` : "") +
     (s.text ? `<div class="s-text" style="font-weight:${f.w}">${esc(s.text)}</div>` : "") +
     (s.sub ? `<div class="s-sub">${esc(s.sub)}</div>` : "") +

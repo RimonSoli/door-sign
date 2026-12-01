@@ -21,6 +21,7 @@ img{max-width:100%}
 .sign .s-top{position:absolute;left:3.2cqi;right:3.2cqi;top:3.2cqi;display:flex;align-items:center;gap:3cqi;pointer-events:none}
 .sign .s-logo{display:block;flex:none;max-width:16.8cqi;max-height:7.7cqi;object-fit:contain;object-position:left center}
 .sign .s-name{margin-left:auto;max-width:44cqi;font-family:var(--ui);font-weight:700;font-size:clamp(.75rem,3.4cqi,2.4rem);line-height:1.1;text-align:right;overflow-wrap:anywhere}
+.sign .s-role{font-size:.62em;font-weight:600;opacity:.85;margin-top:.22em;letter-spacing:.02em}
 .sign.shadowed .s-text,.sign.shadowed .s-sub,.sign.shadowed .s-name,.sign.shadowed .s-meta{text-shadow:0 .04em .18em rgba(0,0,0,.6),0 0 .7em rgba(0,0,0,.3)}
 .sign.shadowed .s-emoji,.sign.shadowed .s-logo{filter:drop-shadow(0 .05em .15em rgba(0,0,0,.5))}
 .sign .s-emoji{font-size:clamp(2rem,16cqi,11rem);line-height:1}

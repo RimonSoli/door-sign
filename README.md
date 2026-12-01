@@ -36,7 +36,7 @@ and nobody can see or change anyone else's sign.
 - Colors: tap a color to open the color picker (the same one as the Financial Tracker). **Save to palette** keeps a color for later on every device.
 - **Settings**: name tag (top right of the door sign), their own logo in white (for dark backgrounds) and black (for light ones), and their own two background pictures; everyone uploads their own, automatic schedules, tablet lock code, sign out.
 - Automatic schedule: **+ Create schedule** opens a pop-up: pick a status and either daily times (with days) or a date range, then Save. Tap a schedule in the list to change or delete it. While the time is running the door shows that status (and its button glows), then goes back to the last status tapped. Date ranges win over daily times, and tapping a status during a scheduled time overrides it until that time ends.
-- The door sign shows the logo top left, the name tag top right, the status in the middle and the clock bottom left.
+- The door sign shows the logo top left, the name tag (and position, if set) top right, centered on the logo, the status in the middle and the clock bottom left.
 - Edit from the tablet: press Back, enter the lock code, choose **Edit the status**.
 - Change a device's type: tablet menu → **Use this device as my phone instead**, or on the phone **App settings** → **Use this device as the door tablet**.
 - Screen schedule (tablet): press Back, enter the code, choose **Screen schedule**. Set the on and off times and whether the screen stays off on weekends. Outside those hours the screen goes black and the tablet is allowed to sleep; tap it to show the sign for a minute.
