@@ -45,6 +45,8 @@ and nobody can see or change anyone else's sign.
 
 ## Notes
 
+- `tools/stamp.py` stamps a new build number into the pages and `docs/version.txt` (a local git hook runs it on every commit that touches docs/). Each page checks `version.txt` when it opens and reloads itself if a newer version is out, so phones and tablets never sit on an old saved copy.
+
 - `docs/reorder.js` is the press-and-hold drag-to-reorder used by the editor and the desk touchscreen.
 - `docs/color-picker.js` is the shared color picker, ported from the Financial Tracker. Copy it into future apps and call `createColorPicker({ getPalette, setPalette })`, then `picker.open(currentHex, hex => …)`.
 
