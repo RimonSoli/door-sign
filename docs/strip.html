@@ -87,7 +87,7 @@ button{font:inherit}
 <script type="module">
 import { onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { statusRef, settingsRef, watchAccount, signIn, signOutNow, signInMessage,
-  DEFAULT_STATUS, paint, esc, onPictures, lookOf, starterStatuses, doorStatusId, doorBody } from "./sign-core.js";
+  DEFAULT_STATUS, paint, esc, onPictures, lookOf, starterStatuses, doorStatusId, doorBody, nameOf } from "./sign-core.js";
 import { makeReorderable } from "./reorder.js";
 
 const $ = id => document.getElementById(id);
@@ -157,7 +157,7 @@ function drawAll(force = false) {
     }
     row.querySelectorAll(".card").forEach(el => {
       const p = statuses.find(x => x.id === el.dataset.p);
-      if (p) { paint(el, p, { meta: false, animate: false }); el.setAttribute("aria-label", p.text + (p.sub ? ", " + p.sub : "")); }
+      if (p) { paint(el, p, { meta: false, animate: false }); el.setAttribute("aria-label", nameOf(p) + (p.text && p.sub ? ", " + p.sub : "")); }
     });
   }
   markCurrent(); edges();
@@ -194,7 +194,7 @@ $("row").addEventListener("click", async e => {
   try {
     await setDoc(statusRef, body);
     clearTimeout(slow);
-    showToast(`✓ ${p.text}`);
+    showToast(`✓ ${nameOf(p)}`);
   } catch (err) {
     clearTimeout(slow);
     showToast("Couldn't change the sign. Check the internet connection and tap again.", true);

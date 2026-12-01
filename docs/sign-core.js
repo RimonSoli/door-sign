@@ -153,7 +153,7 @@ export const LOOK = ["text", "sub", "emoji", "font", "bg", "bg2", "fg", "bgImg",
 export function lookOf(s) {
   s = s || {};
   return {
-    text: String(s.text || "").trim() || "Available", sub: String(s.sub || "").trim(), emoji: s.emoji || "",
+    text: typeof s.text === "string" ? s.text.trim() : "Available", sub: String(s.sub || "").trim(), emoji: s.emoji || "",
     font: FONTS[s.font] ? s.font : "bricolage", bg: safeColor(s.bg) || "#2f6b4f", bg2: safeColor(s.bg2) || "",
     fg: safeColor(s.fg) || "#ffffff", bgImg: typeof s.bgImg === "string" ? s.bgImg : "",
     shadow: !!s.shadow, logo: logoChoice(s.logo), showName: s.showName !== false
@@ -161,6 +161,8 @@ export function lookOf(s) {
 }
 /** A status's logo setting: "white", "black" or "" (none). Older statuses said true or false. */
 export function logoChoice(v) { return v === "black" ? "black" : (v === false || v === "" || v === "none") ? "" : "white"; }
+/** A short name for a status in lists and messages, even when it has no main text. */
+export const nameOf = p => (p && (p.text || p.sub || p.emoji)) || "Picture only";
 export function sameLook(a, b) { const x = lookOf(a), y = lookOf(b); return LOOK.every(k => x[k] === y[k]); }
 export const newStatusId = () => "s" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 /** A new account's first list of statuses. */
@@ -232,7 +234,7 @@ export function paint(el, s, { meta = true, animate = true, name = "" } = {}) {
     (logo ? `<img class="s-logo" src="${logo}" alt="">` : "") +
     (name ? `<div class="s-name">${esc(name)}</div>` : "") +
     (s.emoji ? `<div class="s-emoji">${esc(s.emoji)}</div>` : "") +
-    `<div class="s-text" style="font-weight:${f.w}">${esc(s.text || " ")}</div>` +
+    (s.text ? `<div class="s-text" style="font-weight:${f.w}">${esc(s.text)}</div>` : "") +
     (s.sub ? `<div class="s-sub">${esc(s.sub)}</div>` : "") +
     (metaText ? `<div class="s-meta">${esc(metaText)}</div>` : "");
   if (animate && !first) {

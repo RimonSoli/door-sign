@@ -523,7 +523,7 @@ legend{padding:0;margin-bottom:8px}
 import { onSnapshot, setDoc, deleteField } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { statusRef, settingsRef, watchAccount, signIn, signOutNow, signInMessage, FONTS, DEFAULT_STATUS, paint, esc, hashPin,
   safeColor, effectiveStatus, onPictures, pictureUrl, pictureIds, savePicture, deletePicture, logoUrl, logoOf, saveLogo, shrinkPicture, FAVORITE_PICTURES, saveFavorite, favoritePicture, KEEP_PICTURES,
-  OWNER_EMAIL, LOOK, lookOf, sameLook, newStatusId, starterStatuses, doorStatusId, doorBody } from "./sign-core.js";
+  OWNER_EMAIL, LOOK, lookOf, sameLook, newStatusId, starterStatuses, doorStatusId, doorBody, nameOf } from "./sign-core.js";
 import { createColorPicker } from "./color-picker.js";
 import { makeReorderable } from "./reorder.js";
 
@@ -665,7 +665,7 @@ function drawHome(force = false) {
       `<div class="card" data-id="${esc(p.id)}">`
       + `<button type="button" class="tile sign" data-p="${esc(p.id)}" aria-pressed="false"></button>`
       + `<div class="foot"><span class="on-tag">On the door</span>`
-      + `<button type="button" class="mini" data-q="${esc(p.id)}" aria-label="Edit the second line of ${esc(p.text)}">Edit</button></div>`
+      + `<button type="button" class="mini" data-q="${esc(p.id)}" aria-label="Edit the second line of ${esc(nameOf(p))}">Edit</button></div>`
       + `</div>`).join("");
   }
   const onId = doorStatusId(live, { statuses, schedules });
@@ -673,7 +673,7 @@ function drawHome(force = false) {
     const p = statuses.find(x => x.id === card.dataset.id); if (!p) return;
     const tile = card.querySelector(".tile");
     paint(tile, p, { meta: false, animate: false });
-    tile.setAttribute("aria-label", p.text + (p.sub ? ", " + p.sub : "") + (p.id === onId ? " (on the door)" : ""));
+    tile.setAttribute("aria-label", nameOf(p) + (p.text && p.sub ? ", " + p.sub : "") + (p.id === onId ? " (on the door)" : ""));
     tile.classList.toggle("on", p.id === onId);
     tile.setAttribute("aria-pressed", String(p.id === onId));
     card.classList.toggle("is-on", p.id === onId);
@@ -698,7 +698,7 @@ $("cards").addEventListener("click", async e => {
   tile.classList.add("sending");
   try {
     await sendToDoor(p);
-    toast(`✓ "${p.text}" is on your door`);
+    toast(`✓ "${nameOf(p)}" is on your door`);
     backToSignSoon();
   } catch (err) { toast(failText(err), true); }
   tile.classList.remove("sending");
@@ -808,8 +808,8 @@ function showView(v) {
 function drawThumbs() {
   if (view !== "list") return;
   $("thumbs").innerHTML = statuses.map(p =>
-    `<div class="thumb-wrap"><button type="button" class="thumb sign" data-e="${esc(p.id)}" aria-label="Edit ${esc(p.text)}"></button>`
-    + `<button type="button" class="thumb-x" data-x="${esc(p.id)}" aria-label="Delete ${esc(p.text)}">`
+    `<div class="thumb-wrap"><button type="button" class="thumb sign" data-e="${esc(p.id)}" aria-label="Edit ${esc(nameOf(p))}"></button>`
+    + `<button type="button" class="thumb-x" data-x="${esc(p.id)}" aria-label="Delete ${esc(nameOf(p))}">`
     + `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`).join("")
     + (statuses.length < MAX_STATUSES ? `<button type="button" class="add-tile" id="addNew">+ New status</button>` : "");
   $("thumbs").querySelectorAll("[data-e]").forEach(el => {
@@ -827,7 +827,7 @@ function askDelete(id) {
   const p = statuses.find(x => x.id === id); if (!p) return;
   delAskId = id;
   paint($("delPrev"), p, { meta: false, animate: false, name: nameTag });
-  $("delAskTitle").textContent = `Delete "${p.text}"?`;
+  $("delAskTitle").textContent = `Delete "${nameOf(p)}"?`;
   $("delAskNote").textContent = onDoorByTap(id)
     ? "It's on your door right now. The door keeps showing it until you tap another status."
     : schedules.some(sc => sc.statusId === id) ? "A schedule uses this status. That schedule will stop working until you pick another status for it." : "This can't be undone.";
@@ -841,7 +841,7 @@ $("delAskYes").onclick = async () => {
   try {
     await writeStatuses(statuses.filter(p => p.id !== delAskId));
     hideLayer("delAsk"); drawThumbs(); drawHome();
-    toast(`Deleted "${gone ? gone.text : "status"}"`);
+    toast(`Deleted "${nameOf(gone)}"`);
   } catch (err) { toast(failText(err), true); }
   $("delAskYes").disabled = false;
 };
@@ -993,12 +993,11 @@ function drawForm() {
 }
 function drawPreview() {
   if (!draft || view !== "detail") return;
-  paint($("preview"), { ...draft, text: draft.text || " " }, { meta: false, animate: false, name: nameTag });
+  paint($("preview"), { ...draft }, { meta: false, animate: false, name: nameTag });
 }
 
 async function saveDetail() {
   const m = $("detailMsg"); m.className = "msg";
-  if (!(draft.text || "").trim()) { m.className = "msg err"; m.textContent = "Give the status a main text first."; $("text").focus(); return false; }
   const look = lookOf(draft);
   const existing = editId ? statuses.find(p => p.id === editId) : null;
   if (!existing && statuses.length >= MAX_STATUSES) { m.className = "msg err"; m.textContent = `You can keep up to ${MAX_STATUSES} statuses. Delete one to add another.`; return false; }
@@ -1009,7 +1008,7 @@ async function saveDetail() {
   try {
     await writeStatuses(list);
     if (onDoor) { await sendToDoor(item); backToSignSoon(); }
-    toast(onDoor ? `✓ Saved "${look.text}" and updated your door` : `✓ Saved "${look.text}"`);
+    toast(onDoor ? `✓ Saved "${nameOf(look)}" and updated your door` : `✓ Saved "${nameOf(look)}"`);
     showView("list");
     return true;
   } catch (err) { m.className = "msg err"; m.textContent = failText(err); $("saveBtn").disabled = false; return false; }
@@ -1028,7 +1027,7 @@ $("delBtn").onclick = async () => {
   const gone = statuses.find(p => p.id === editId);
   try {
     await writeStatuses(statuses.filter(p => p.id !== editId));
-    toast(`Deleted "${gone ? gone.text : "status"}"`);
+    toast(`Deleted "${nameOf(gone)}"`);
     showView("list");
   } catch (err) { $("detailMsg").className = "msg err"; $("detailMsg").textContent = failText(err); }
 };
@@ -1161,7 +1160,7 @@ function drawSchedules() {
   const active = live ? effectiveStatus(live, { statuses, schedules }, new Date()).scheduled : null;
   $("schedList").innerHTML = schedules.map(sc => {
     const p = statuses.find(x => x.id === sc.statusId);
-    const name = p ? (p.emoji ? p.emoji + " " : "") + p.text : "(deleted status)";
+    const name = p ? (p.emoji && p.text ? p.emoji + " " : "") + nameOf(p) : "(deleted status)";
     const on = active && active.schedule.id === sc.id;
     return `<button type="button" class="sched-item" data-sid="${esc(sc.id)}" aria-label="Change the schedule for ${esc(name)}">`
       + `<span class="what"><b>${esc(name)}</b><span>${esc(describeSchedule(sc))}</span></span>`
@@ -1179,7 +1178,7 @@ function openSchedule(id) {
   schedEditId = sc ? sc.id : null;
   $("schedTitle").textContent = sc ? "Edit schedule" : "New schedule";
   $("schedDel").hidden = !sc; resetSchedDelete();
-  $("schedStatus").innerHTML = statuses.map(p => `<option value="${esc(p.id)}">${esc((p.emoji ? p.emoji + " " : "") + p.text)}</option>`).join("")
+  $("schedStatus").innerHTML = statuses.map(p => `<option value="${esc(p.id)}">${esc((p.emoji && p.text ? p.emoji + " " : "") + nameOf(p))}</option>`).join("")
     + (sc && !statuses.some(p => p.id === sc.statusId) ? `<option value="" selected>(deleted status, pick another)</option>` : "");
   const t = new Date(), w = new Date(t); w.setDate(w.getDate() + 6);
   schedKind = sc ? sc.type : "daily";
@@ -1239,7 +1238,7 @@ $("schedForm").onsubmit = async e => {
   const p = statuses.find(x => x.id === statusId);
   $("schedSave").disabled = true;
   try {
-    await writeSchedules(list, `${schedEditId ? "Updated" : "Scheduled"} "${p ? p.text : "status"}": ${describeSchedule(sc)}.`);
+    await writeSchedules(list, `${schedEditId ? "Updated" : "Scheduled"} "${nameOf(p)}": ${describeSchedule(sc)}.`);
     hideLayer("schedDlg");
   } catch (err) { m.textContent = failText(err); }
   $("schedSave").disabled = false;
