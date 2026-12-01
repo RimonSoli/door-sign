@@ -15,11 +15,11 @@
 <title>Door Sign</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Fraunces:opsz,wght@9..144,600&family=Caveat:wght@700&family=Bebas+Neue&family=Pacifico&family=Space+Mono:wght@700&family=Archivo+Black&family=Tinos:wght@700&display=swap">
-<link rel="stylesheet" href="sign.css?v=20261130215957">
+<link rel="stylesheet" href="sign.css?v=20261130220109">
 <script>
 /* Always run the newest version: GitHub Pages and the Android app keep saved copies of pages for a while,
    so check the published version number and reload with a fresh copy when it has changed. */
-window.DOOR_SIGN_BUILD = "20261130215957";
+window.DOOR_SIGN_BUILD = "20261130220109";
 (function () {
   function check() { try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
@@ -62,7 +62,11 @@ body.modal{overflow:hidden}
 .tile:active{transform:scale(.97)}
 .tile .s-text{font-size:clamp(.85rem,11cqi,2.4rem);max-width:90%}
 .tile .s-emoji{font-size:clamp(1.1rem,15cqi,3.4rem)}
-.tile .s-sub{font-size:clamp(.62rem,5.4cqi,1.1rem)}
+.tile .s-sub,.thumb .s-sub{font-size:clamp(.55rem,5.4cqi,1.1rem)}
+/* Small copies of the sign keep the name tag in proportion */
+.tile .s-name,.thumb .s-name{font-size:clamp(.45rem,4.2cqi,1rem)}
+/* In Edit statuses, keep the name tag clear of the round × in the corner */
+.thumb .s-top{right:calc(3.2cqi + 20px)}
 /* The status on the door glows around its edge */
 .tile.on{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--glow),0 0 22px 8px color-mix(in srgb,var(--glow) 60%,transparent);animation:glow 2.4s ease-in-out infinite}
 @keyframes glow{50%{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--glow),0 0 34px 14px color-mix(in srgb,var(--glow) 45%,transparent)}}
@@ -135,7 +139,6 @@ select,input[type=time],input[type=date]{background:var(--surface);border:1px so
 .thumb-x svg{width:14px;height:14px}
 .thumb-x:hover{color:var(--danger);border-color:var(--danger)}
 .thumb{display:flex;width:100%;aspect-ratio:16/10;border:0;padding:0;border-radius:10px;cursor:pointer;font:inherit;box-shadow:0 0 0 1px rgba(0,0,0,.12),0 2px 8px rgba(0,0,0,.12)}
-.thumb .s-sub{display:none}
 .thumb .s-text{font-size:clamp(.85rem,12cqi,2.2rem);max-width:90%}
 .thumb .s-emoji{font-size:clamp(1.1rem,16cqi,3rem)}
 .add-tile{aspect-ratio:16/10;border:2px dashed var(--line);border-radius:10px;background:none;cursor:pointer;color:var(--accent);font-weight:700;font-size:1rem}
@@ -541,9 +544,9 @@ legend{padding:0;margin-bottom:8px}
 import { onSnapshot, setDoc, deleteField } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { statusRef, settingsRef, watchAccount, signIn, signOutNow, signInMessage, FONTS, DEFAULT_STATUS, paint, esc, hashPin,
   safeColor, effectiveStatus, onPictures, pictureUrl, pictureIds, savePicture, deletePicture, logoUrl, logoOf, saveLogo, shrinkPicture, FAVORITE_PICTURES, saveFavorite, favoritePicture, KEEP_PICTURES,
-  OWNER_EMAIL, LOOK, lookOf, sameLook, newStatusId, starterStatuses, doorStatusId, doorBody, nameOf } from "./sign-core.js?v=20261130215957";
-import { createColorPicker } from "./color-picker.js?v=20261130215957";
-import { makeReorderable } from "./reorder.js?v=20261130215957";
+  OWNER_EMAIL, LOOK, lookOf, sameLook, newStatusId, starterStatuses, doorStatusId, doorBody, nameOf } from "./sign-core.js?v=20261130220109";
+import { createColorPicker } from "./color-picker.js?v=20261130220109";
+import { makeReorderable } from "./reorder.js?v=20261130220109";
 
 const $ = id => document.getElementById(id);
 
@@ -690,7 +693,7 @@ function drawHome(force = false) {
   box.querySelectorAll(".card").forEach(card => {
     const p = statuses.find(x => x.id === card.dataset.id); if (!p) return;
     const tile = card.querySelector(".tile");
-    paint(tile, p, { meta: false, animate: false });
+    paint(tile, p, { meta: false, animate: false, name: nameTag });
     tile.setAttribute("aria-label", nameOf(p) + (p.text && p.sub ? ", " + p.sub : "") + (p.id === onId ? " (on the door)" : ""));
     tile.classList.toggle("on", p.id === onId);
     tile.setAttribute("aria-pressed", String(p.id === onId));
@@ -831,7 +834,7 @@ function drawThumbs() {
     + `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>`).join("")
     + (statuses.length < MAX_STATUSES ? `<button type="button" class="add-tile" id="addNew">+ New status</button>` : "");
   $("thumbs").querySelectorAll("[data-e]").forEach(el => {
-    const p = statuses.find(x => x.id === el.dataset.e); if (p) paint(el, p, { meta: false, animate: false });
+    const p = statuses.find(x => x.id === el.dataset.e); if (p) paint(el, p, { meta: false, animate: false, name: nameTag });
   });
 }
 $("thumbs").onclick = e => {
