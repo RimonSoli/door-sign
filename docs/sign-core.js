@@ -231,8 +231,9 @@ export function paint(el, s, { meta = true, animate = true, name = "" } = {}) {
   el.style.setProperty("--s-font", f.css);
   el.classList.toggle("shadowed", shadow);
   el.innerHTML =
-    (logo ? `<img class="s-logo" src="${logo}" alt="">` : "") +
-    (name ? `<div class="s-name">${esc(name)}</div>` : "") +
+    // Logo (left) and name tag (right) share one row, so the name lines up with the middle of the logo.
+    (logo || name ? `<div class="s-top">` + (logo ? `<img class="s-logo" src="${logo}" alt="">` : "")
+      + (name ? `<div class="s-name">${esc(name)}</div>` : "") + `</div>` : "") +
     (s.emoji ? `<div class="s-emoji">${esc(s.emoji)}</div>` : "") +
     (s.text ? `<div class="s-text" style="font-weight:${f.w}">${esc(s.text)}</div>` : "") +
     (s.sub ? `<div class="s-sub">${esc(s.sub)}</div>` : "") +
