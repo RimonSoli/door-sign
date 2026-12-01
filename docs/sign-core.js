@@ -124,18 +124,18 @@ export const FONTS = {
 
 export const DEFAULT_STATUS = {
   text: "Available", sub: "Come on in", emoji: "👋", font: "bricolage",
-  bg: "#2f6b4f", bg2: "", fg: "#ffffff", bgImg: "", shadow: false, logo: "white", updatedAt: null
+  bg: "#2f6b4f", bg2: "", fg: "#ffffff", bgImg: "", shadow: false, logo: "white", showName: true, updatedAt: null
 };
 
 /** The parts of a status that make up how it looks (everything except its id and time). */
-export const LOOK = ["text", "sub", "emoji", "font", "bg", "bg2", "fg", "bgImg", "shadow", "logo"];
+export const LOOK = ["text", "sub", "emoji", "font", "bg", "bg2", "fg", "bgImg", "shadow", "logo", "showName"];
 export function lookOf(s) {
   s = s || {};
   return {
     text: String(s.text || "").trim() || "Available", sub: String(s.sub || "").trim(), emoji: s.emoji || "",
     font: FONTS[s.font] ? s.font : "bricolage", bg: safeColor(s.bg) || "#2f6b4f", bg2: safeColor(s.bg2) || "",
     fg: safeColor(s.fg) || "#ffffff", bgImg: typeof s.bgImg === "string" ? s.bgImg : "",
-    shadow: !!s.shadow, logo: logoChoice(s.logo)
+    shadow: !!s.shadow, logo: logoChoice(s.logo), showName: s.showName !== false
   };
 }
 /** A status's logo setting: "white", "black" or "" (none). Older statuses said true or false. */
@@ -188,7 +188,7 @@ export function paint(el, s, { meta = true, animate = true, name = "" } = {}) {
   const pic = pictureUrl(s.bgImg);
   const lc = logoChoice(s.logo), logo = lc ? logoUrl(lc) : null;
   const shadow = !!s.shadow;
-  name = String(name || "").trim();
+  name = s.showName === false ? "" : String(name || "").trim();   // each status can hide the name tag
   const key = JSON.stringify([s.text || "", s.sub || "", s.emoji || "", s.font || "", bg, bg2, fg,
     s.bgImg || "", tail(pic), tail(logo), shadow, name]);
   const metaText = meta && s.updatedAt ? fmtUpdated(s.updatedAt) : "";

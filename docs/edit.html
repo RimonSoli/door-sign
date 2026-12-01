@@ -306,6 +306,7 @@ legend{padding:0;margin-bottom:8px}
                 <label>Text color <button type="button" class="swb" id="fgSw" aria-label="Text color. Tap to change."></button></label>
               </div>
               <label class="switch" for="shadowOn"><span><b>Text shadow</b><small>Helps the words stand out, especially on pictures.</small></span><input type="checkbox" id="shadowOn"></label>
+              <label class="switch" for="nameOn"><span><b>Name tag</b><small id="nameHint">Shows your name in the top right corner.</small></span><input type="checkbox" id="nameOn"></label>
             </fieldset>
             <fieldset>
               <legend class="tag">Company logo</legend>
@@ -376,7 +377,7 @@ legend{padding:0;margin-bottom:8px}
     <div class="wrap">
       <section class="set">
         <h3>Name tag</h3>
-        <span class="msg">Shown in the top right corner of your door sign.</span>
+        <span class="msg">Shown in the top right corner of your door sign. Turn it on or off for each status in Edit statuses.</span>
         <div class="row">
           <label class="f" for="nameTag">Name
             <input type="text" id="nameTag" maxlength="40" placeholder="e.g. Rimon Fares" enterkeyhint="done">
@@ -787,6 +788,7 @@ $("text").oninput = e => { draft.text = e.target.value; changed(); };
 $("sub").oninput = e => { draft.sub = e.target.value; changed(); };
 $("emojiCustom").oninput = e => { draft.emoji = e.target.value.trim(); changed(); };
 $("shadowOn").onchange = e => { draft.shadow = e.target.checked; changed(); };
+$("nameOn").onchange = e => { draft.showName = e.target.checked; changed(); };
 document.querySelectorAll("[data-logo]").forEach(b => b.onclick = () => { draft.logo = b.dataset.logo; changed(); });
 $("detailView").onsubmit = e => { e.preventDefault(); };
 $("detailView").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); e.target.blur(); } });
@@ -860,6 +862,8 @@ function drawForm() {
   $("picThumb").hidden = !pic; if (pic) $("picThumb").src = pic;
   $("picPick").textContent = draft.bgImg ? "Change picture" : "Choose picture";
   $("shadowOn").checked = !!draft.shadow;
+  $("nameOn").checked = draft.showName !== false;
+  $("nameHint").textContent = nameTag ? `Shows "${nameTag}" in the top right corner.` : "Shows your name in the top right corner, once you set it in Settings.";
   document.querySelectorAll("[data-logo]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.logo === (draft.logo || ""))));
   $("logoHint").textContent = !draft.logo ? "No logo on this status."
     : !logoUrl(draft.logo) ? "Shows in the top left corner once a logo is uploaded in Settings."
