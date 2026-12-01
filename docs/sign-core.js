@@ -61,6 +61,12 @@ export async function savePicture(dataUrl) {
   pictures[id] = dataUrl;
   return id;
 }
+/** The two saved background pictures (Settings) live at fixed ids, so statuses that use one follow any change to it. */
+export const FAVORITE_PICTURES = ["fav1", "fav2"];
+export async function savePictureAs(id, dataUrl) {
+  await setDoc(doc(db, "users", uidNow, "images", id), { data: dataUrl, updatedAt: new Date().toISOString() });
+  pictures[id] = dataUrl;
+}
 export const deletePicture = id => deleteDoc(doc(db, "users", uidNow, "images", id));
 /** Owner only: sets (or with null removes) the white or black company logo. */
 export const saveLogo = (which, dataUrl) => setDoc(doc(db, "company", "branding"),

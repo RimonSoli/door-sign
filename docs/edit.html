@@ -145,8 +145,13 @@ legend{padding:0;margin-bottom:8px}
 .custom{display:flex;gap:14px;flex-wrap:wrap;align-items:center;font-size:.88rem;color:var(--muted)}
 .custom label{display:flex;align-items:center;gap:8px}
 .swb{width:46px;height:34px;border-radius:8px;border:1px solid var(--line);box-shadow:inset 0 0 0 2px var(--surface);padding:0;cursor:pointer;flex:none}
-.pic-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.pic-row img{width:96px;aspect-ratio:16/10;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.pic-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:6px}
+.pic-choice{aspect-ratio:16/10;border-radius:8px;border:1px solid var(--line);background:var(--surface) center/cover no-repeat;cursor:pointer;padding:4px;
+  display:flex;align-items:flex-end;justify-content:center;font:inherit;font-size:.78rem;font-weight:600;color:var(--muted);text-align:center;line-height:1.15}
+.pic-choice.has{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.8)}
+.pic-choice[aria-pressed="true"]{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--accent)}
+.pic-choice.empty{border-style:dashed;align-items:center;cursor:default}
+.pic-choice.upload{border-style:dashed;align-items:center;color:var(--accent)}
 .switch{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;cursor:pointer}
 .switch span b{display:block;font-weight:600;color:var(--fg)}
 .switch span small{color:var(--muted);font-size:.82rem}
@@ -155,6 +160,10 @@ legend{padding:0;margin-bottom:8px}
 .switch input:checked{background:var(--accent)}
 .switch input:checked::after{transform:translateX(18px)}
 .switch input:disabled{opacity:.5}
+.check{cursor:pointer;color:var(--fg);font-weight:600}
+.check input{width:20px;height:20px;accent-color:var(--accent);margin:0}
+.switch-group{display:flex;flex-direction:column;gap:8px}
+.switch-group #logoPick{margin-left:12px}
 
 /* Settings */
 .logo-slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
@@ -165,6 +174,10 @@ legend{padding:0;margin-bottom:8px}
 .logo-prev.on-dark{background:#24324a;color:#c8cfda}
 .logo-prev.on-light{background:#f3f1ea;color:#6b6f68;border:1px solid var(--line)}
 .logo-prev img{max-height:100%;max-width:100%;object-fit:contain}
+.no-upload .upload-only{display:none!important}
+.upload-note{display:none}
+.no-upload .upload-note{display:block}
+.fav-prev{height:auto;aspect-ratio:16/10;background:#e4e7e2 center/cover no-repeat;color:var(--muted)}
 .logo-slot .row .btn{flex:1 1 auto}
 .sched-list{display:flex;flex-direction:column;gap:8px}
 .sched-list:empty{display:none}
@@ -302,29 +315,26 @@ legend{padding:0;margin-bottom:8px}
                 <label>Color <button type="button" class="swb" id="bgSw" aria-label="Background color. Tap to change."></button></label>
                 <label id="bg2Label">Blends into <button type="button" class="swb" id="bg2Sw" aria-label="Second gradient color. Tap to change."></button></label>
               </div>
-              <div class="pic-row" id="picRow" hidden>
-                <img id="picThumb" alt="Background picture" hidden>
-                <label class="btn" for="picInput" id="picPick">Choose picture</label>
+              <div id="picRow" hidden>
+                <div class="pic-choices" id="picChoices"></div>
                 <input type="file" id="picInput" accept="image/*" hidden>
-                <span class="msg" id="picMsg">Fills the whole sign. It's shrunk to fit the tablet.</span>
+                <span class="msg" id="picMsg">Pick one of your saved pictures, or upload a new one. Pictures are shrunk to fit the tablet.</span>
               </div>
             </fieldset>
             <fieldset>
               <legend class="tag">Text</legend>
               <div class="custom">
                 <label>Text color <button type="button" class="swb" id="fgSw" aria-label="Text color. Tap to change."></button></label>
+                <label for="shadowOn" class="check"><input type="checkbox" id="shadowOn"> Text shadow</label>
               </div>
-              <label class="switch" for="shadowOn"><span><b>Text shadow</b><small>Helps the words stand out, especially on pictures.</small></span><input type="checkbox" id="shadowOn"></label>
               <label class="switch" for="nameOn"><span><b>Name tag</b><small id="nameHint">Shows your name in the top right corner.</small></span><input type="checkbox" id="nameOn"></label>
-            </fieldset>
-            <fieldset>
-              <legend class="tag">Company logo</legend>
-              <div class="seg" role="group" aria-label="Company logo">
-                <button type="button" data-logo="" aria-pressed="false">None</button>
-                <button type="button" data-logo="white" aria-pressed="false">White logo</button>
-                <button type="button" data-logo="black" aria-pressed="false">Black logo</button>
+              <div class="switch-group">
+                <label class="switch" for="logoOn"><span><b>Company logo</b><small id="logoHint">Shows in the top left corner.</small></span><input type="checkbox" id="logoOn"></label>
+                <div class="seg" role="group" aria-label="Which logo" id="logoPick">
+                  <button type="button" data-logo="white" aria-pressed="false">White logo</button>
+                  <button type="button" data-logo="black" aria-pressed="false">Black logo</button>
+                </div>
               </div>
-              <span class="msg" id="logoHint"></span>
             </fieldset>
           </div>
         </div>
@@ -432,7 +442,35 @@ legend{padding:0;margin-bottom:8px}
             </div>
           </div>
         </div>
+        <span class="msg upload-note">To upload or change the logos, open Door Sign in the browser on a computer.</span>
         <span class="msg" id="logoMsg" role="status"></span>
+      </section>
+
+      <section class="set">
+        <h3>Background pictures</h3>
+        <span class="msg">Save two pictures here, then pick them as a status background in Edit statuses (Background → Picture). Changing one here updates every status that uses it.</span>
+        <div class="logo-slots">
+          <div class="logo-slot">
+            <b>Picture 1</b>
+            <div class="logo-prev fav-prev" id="favPrev1"><span>None yet</span></div>
+            <div class="row">
+              <label class="btn upload-only" for="favIn1" id="favPick1">Upload</label>
+              <input type="file" id="favIn1" accept="image/*" hidden>
+              <button type="button" class="btn danger" id="favRm1" hidden>Remove</button>
+            </div>
+          </div>
+          <div class="logo-slot">
+            <b>Picture 2</b>
+            <div class="logo-prev fav-prev" id="favPrev2"><span>None yet</span></div>
+            <div class="row">
+              <label class="btn upload-only" for="favIn2" id="favPick2">Upload</label>
+              <input type="file" id="favIn2" accept="image/*" hidden>
+              <button type="button" class="btn danger" id="favRm2" hidden>Remove</button>
+            </div>
+          </div>
+        </div>
+        <span class="msg upload-note">To upload or change a picture, open Door Sign in the browser on a computer.</span>
+        <span class="msg" id="favMsg" role="status"></span>
       </section>
 
       <section class="set" id="schedSet">
@@ -484,7 +522,7 @@ legend{padding:0;margin-bottom:8px}
 <script type="module">
 import { onSnapshot, setDoc, deleteField } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { statusRef, settingsRef, watchAccount, signIn, signOutNow, signInMessage, FONTS, DEFAULT_STATUS, paint, esc, hashPin,
-  safeColor, effectiveStatus, onPictures, pictureUrl, pictureIds, savePicture, deletePicture, logoUrl, logoOf, saveLogo, shrinkPicture,
+  safeColor, effectiveStatus, onPictures, pictureUrl, pictureIds, savePicture, deletePicture, logoUrl, logoOf, saveLogo, shrinkPicture, FAVORITE_PICTURES, savePictureAs,
   OWNER_EMAIL, LOOK, lookOf, sameLook, newStatusId, starterStatuses, doorStatusId, doorBody } from "./sign-core.js";
 import { createColorPicker } from "./color-picker.js";
 import { makeReorderable } from "./reorder.js";
@@ -499,6 +537,9 @@ const inTablet = appMode === "display", inPhone = appMode === "remote";
 if (appBridge) $("signLink").hidden = true;
 if (inTablet) { $("backToSign").hidden = false; $("backToSign").onclick = () => { try { appBridge.doneEditing(); } catch (e) {} }; }
 if (inPhone) { $("appBtn").hidden = false; $("appBtn").onclick = () => { try { appBridge.openMenu(); } catch (e) {} }; }
+/* The Android app can't pick files from the device, so uploads only show in a browser (computer or iPhone). */
+const canUpload = !appBridge;
+if (!canUpload) document.documentElement.classList.add("no-upload");
 /** On the tablet, go back to the sign shortly after something new was sent to the door. */
 const backToSignSoon = () => { if (inTablet) { try { appBridge.saved(); } catch (e) {} } };
 
@@ -559,7 +600,7 @@ $("loginForm").onsubmit = async e => {
 $("logout").onclick = () => signOutNow();
 
 // A background picture or the company logo arriving redraws everything that shows it.
-onPictures(() => { drawHome(true); drawThumbs(); drawPreview(); drawLogo(); });
+onPictures(() => { drawHome(true); drawThumbs(); drawPreview(); drawLogo(); drawFavs(); });
 
 /* ---------- Messages ---------- */
 let toastT = null;
@@ -593,7 +634,7 @@ let cleaning = false;
 async function cleanPictures() {
   if (cleaning) return; cleaning = true;
   try {
-    const keep = new Set(statuses.map(p => p.bgImg).filter(Boolean));
+    const keep = new Set([...statuses.map(p => p.bgImg).filter(Boolean), ...FAVORITE_PICTURES]);
     if (live && live.bgImg) keep.add(live.bgImg);
     if (draft && draft.bgImg) keep.add(draft.bgImg);
     for (const id of pictureIds()) if (!keep.has(id)) await deletePicture(id).catch(() => {});
@@ -844,7 +885,9 @@ $("sub").oninput = e => { draft.sub = e.target.value; changed(); };
 $("emojiCustom").oninput = e => { draft.emoji = e.target.value.trim(); changed(); };
 $("shadowOn").onchange = e => { draft.shadow = e.target.checked; changed(); };
 $("nameOn").onchange = e => { draft.showName = e.target.checked; changed(); };
-document.querySelectorAll("[data-logo]").forEach(b => b.onclick = () => { draft.logo = b.dataset.logo; changed(); });
+let lastLogo = "white";
+$("logoOn").onchange = e => { if (draft.logo) lastLogo = draft.logo; draft.logo = e.target.checked ? lastLogo : ""; changed(); };
+document.querySelectorAll("[data-logo]").forEach(b => b.onclick = () => { draft.logo = lastLogo = b.dataset.logo; changed(); });
 $("detailView").onsubmit = e => { e.preventDefault(); };
 $("detailView").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); e.target.blur(); } });
 
@@ -855,7 +898,7 @@ document.querySelectorAll("[data-bgm]").forEach(b => b.onclick = () => {
   if (draft.bgImg) lastPic = draft.bgImg;
   bgMode = b.dataset.bgm;
   draft.bg2 = bgMode === "gradient" ? (lastBg2 || shade(draft.bg)) : "";
-  draft.bgImg = bgMode === "picture" ? lastPic : "";
+  draft.bgImg = bgMode === "picture" ? (lastPic || FAVORITE_PICTURES.find(id => pictureUrl(id)) || "") : "";
   changed();
 });
 /* Colors use the shared colour picker (same one as the Financial Tracker).
@@ -878,10 +921,30 @@ function shade(hex) {
   const n = parseInt(m[1], 16), k = 0.55;
   return "#" + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => Math.round(v * k).toString(16).padStart(2, "0")).join("");
 }
+/* Picture choices: the two saved pictures, the status's own uploaded one (if any), and Upload new. */
+function drawPicChoices() {
+  const own = draft.bgImg && !FAVORITE_PICTURES.includes(draft.bgImg) ? draft.bgImg : "";
+  const tile = (id, label) => {
+    const url = pictureUrl(id);
+    return url
+      ? `<button type="button" class="pic-choice has" data-pic="${esc(id)}" aria-pressed="${draft.bgImg === id}" style="background-image:url('${url}')">${esc(label)}</button>`
+      : `<div class="pic-choice empty">${esc(label)}<br>(set it in Settings)</div>`;
+  };
+  $("picChoices").innerHTML = tile("fav1", "Picture 1") + tile("fav2", "Picture 2")
+    + (own && pictureUrl(own) ? tile(own, "Uploaded") : "")
+    + (canUpload ? `<button type="button" class="pic-choice upload" data-pic="upload">+ Upload new</button>` : "");
+  $("picMsg").textContent = canUpload
+    ? "Pick one of your saved pictures, or upload a new one. Pictures are shrunk to fit the tablet."
+    : "Pick one of your saved pictures. To upload a new one, use the browser on a computer.";
+}
+$("picChoices").onclick = e => {
+  const b = e.target.closest("[data-pic]"); if (!b) return;
+  if (b.dataset.pic === "upload") { $("picInput").click(); return; }
+  draft.bgImg = lastPic = b.dataset.pic; changed();
+};
 $("picInput").onchange = async e => {
   const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
   const m = $("picMsg"); m.className = "msg"; m.textContent = "Getting the picture ready…";
-  $("picPick").classList.add("disabled");
   try {
     const url = await shrinkPicture(f, { fit: [1920, 1200] });
     const id = await savePicture(url);
@@ -892,7 +955,6 @@ $("picInput").onchange = async e => {
     m.className = "msg err";
     m.textContent = err && err.code ? failText(err) : "Couldn't use that picture. Try a different one.";
   }
-  $("picPick").classList.remove("disabled");
 };
 
 function syncForm() {
@@ -913,12 +975,12 @@ function drawForm() {
   $("bg2Label").hidden = bgMode !== "gradient";
   $("bgColors").hidden = bgMode === "picture";
   $("picRow").hidden = bgMode !== "picture";
-  const pic = pictureUrl(draft.bgImg);
-  $("picThumb").hidden = !pic; if (pic) $("picThumb").src = pic;
-  $("picPick").textContent = draft.bgImg ? "Change picture" : "Choose picture";
+  drawPicChoices();
   $("shadowOn").checked = !!draft.shadow;
   $("nameOn").checked = draft.showName !== false;
   $("nameHint").textContent = nameTag ? `Shows "${nameTag}" in the top right corner.` : "Shows your name in the top right corner, once you set it in Settings.";
+  $("logoOn").checked = !!draft.logo;
+  $("logoPick").hidden = !draft.logo;
   document.querySelectorAll("[data-logo]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.logo === (draft.logo || ""))));
   $("logoHint").textContent = !draft.logo ? "No logo on this status."
     : !logoUrl(draft.logo) ? "Shows in the top left corner once a logo is uploaded in Settings."
@@ -995,7 +1057,7 @@ function drawLogo() {
     $("logoRm" + W).hidden = !url;
     $("logoPick" + W).textContent = url ? "Change" : "Upload";
   }
-  document.querySelectorAll(".owner-only").forEach(el => el.hidden = !isOwner());
+  document.querySelectorAll(".owner-only").forEach(el => el.hidden = !isOwner() || !canUpload);
   $("logoState").textContent = isOwner()
     ? "Everyone's sign can show these. Each person picks the white logo, the black logo or none for each status."
     : "Set by the office. Pick the white logo, the black logo or none for each status in Edit statuses.";
@@ -1022,6 +1084,36 @@ for (const [which, W] of Object.entries(LOGO_SLOTS)) {
     catch (err) { m.className = "msg err"; m.textContent = failText(err); }
   };
 }
+
+/* Background pictures saved in Settings (two spots) */
+function drawFavs() {
+  [1, 2].forEach(n => {
+    const url = pictureUrl("fav" + n), box = $("favPrev" + n);
+    box.style.backgroundImage = url ? `url('${url}')` : "";
+    box.querySelector("span").hidden = !!url;
+    $("favRm" + n).hidden = !url;
+    $("favPick" + n).textContent = url ? "Change" : "Upload";
+  });
+}
+[1, 2].forEach(n => {
+  $("favIn" + n).onchange = async e => {
+    const f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
+    const m = $("favMsg"); m.className = "msg"; m.textContent = "Getting the picture ready…";
+    try {
+      await savePictureAs("fav" + n, await shrinkPicture(f, { fit: [1920, 1200] }));
+      m.className = "msg ok"; m.textContent = `Picture ${n} saved.`; drawFavs();
+    } catch (err) { m.className = "msg err"; m.textContent = err && err.code ? failText(err) : "Couldn't use that picture. Try a different one."; }
+  };
+  let armed = false, t = null; const rm = $("favRm" + n);
+  rm.onclick = async () => {
+    const m = $("favMsg");
+    if (!armed) { armed = true; rm.classList.add("confirm"); rm.textContent = "Tap again";
+      clearTimeout(t); t = setTimeout(() => { armed = false; rm.classList.remove("confirm"); rm.textContent = "Remove"; }, 4000); return; }
+    armed = false; clearTimeout(t); rm.classList.remove("confirm"); rm.textContent = "Remove";
+    try { await deletePicture("fav" + n); m.className = "msg"; m.textContent = `Picture ${n} removed. Statuses that used it show their color instead.`; }
+    catch (err) { m.className = "msg err"; m.textContent = failText(err); }
+  };
+});
 
 /* Lock code */
 function drawLockState() {
