@@ -173,7 +173,9 @@ legend{padding:0;margin-bottom:8px}
 .logo-prev{height:76px;border-radius:8px;display:grid;place-items:center;padding:8px;font-size:.85rem}
 .logo-prev.on-dark{background:#24324a;color:#c8cfda}
 .logo-prev.on-light{background:#f3f1ea;color:#6b6f68;border:1px solid var(--line)}
-.logo-prev img{max-height:100%;max-width:100%;object-fit:contain}
+.logo-prev{position:relative;overflow:hidden}
+/* The logo always fits inside its box, whatever its shape */
+.logo-prev img{position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px);object-fit:contain}
 .no-upload .upload-only{display:none!important}
 .upload-note{display:none}
 .no-upload .upload-note{display:block}
