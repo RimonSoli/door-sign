@@ -15,11 +15,11 @@
 <title>Door Sign</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Fraunces:opsz,wght@9..144,600&family=Caveat:wght@700&family=Bebas+Neue&family=Pacifico&family=Space+Mono:wght@700&family=Archivo+Black&family=Tinos:wght@700&display=swap">
-<link rel="stylesheet" href="sign.css?v=20261130220109">
+<link rel="stylesheet" href="sign.css?v=20261130220437">
 <script>
 /* Always run the newest version: GitHub Pages and the Android app keep saved copies of pages for a while,
    so check the published version number and reload with a fresh copy when it has changed. */
-window.DOOR_SIGN_BUILD = "20261130220109";
+window.DOOR_SIGN_BUILD = "20261130220437";
 (function () {
   function check() { try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
@@ -544,9 +544,9 @@ legend{padding:0;margin-bottom:8px}
 import { onSnapshot, setDoc, deleteField } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { statusRef, settingsRef, watchAccount, signIn, signOutNow, signInMessage, FONTS, DEFAULT_STATUS, paint, esc, hashPin,
   safeColor, effectiveStatus, onPictures, pictureUrl, pictureIds, savePicture, deletePicture, logoUrl, logoOf, saveLogo, shrinkPicture, FAVORITE_PICTURES, saveFavorite, favoritePicture, KEEP_PICTURES,
-  OWNER_EMAIL, LOOK, lookOf, sameLook, newStatusId, starterStatuses, doorStatusId, doorBody, nameOf } from "./sign-core.js?v=20261130220109";
-import { createColorPicker } from "./color-picker.js?v=20261130220109";
-import { makeReorderable } from "./reorder.js?v=20261130220109";
+  OWNER_EMAIL, LOOK, lookOf, sameLook, newStatusId, starterStatuses, doorStatusId, doorBody, nameOf } from "./sign-core.js?v=20261130220437";
+import { createColorPicker } from "./color-picker.js?v=20261130220437";
+import { makeReorderable } from "./reorder.js?v=20261130220437";
 
 const $ = id => document.getElementById(id);
 
@@ -694,6 +694,8 @@ function drawHome(force = false) {
     const p = statuses.find(x => x.id === card.dataset.id); if (!p) return;
     const tile = card.querySelector(".tile");
     paint(tile, p, { meta: false, animate: false, name: nameTag });
+    // A picture-only status (no main text, no second line) has no text to edit, so no Edit button.
+    card.querySelector(".mini").hidden = !p.text && !p.sub;
     tile.setAttribute("aria-label", nameOf(p) + (p.text && p.sub ? ", " + p.sub : "") + (p.id === onId ? " (on the door)" : ""));
     tile.classList.toggle("on", p.id === onId);
     tile.setAttribute("aria-pressed", String(p.id === onId));
