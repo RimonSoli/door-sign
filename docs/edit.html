@@ -853,6 +853,8 @@ function openDetail(id) {
   saved = JSON.stringify(draft);
   bgMode = draft.bgImg ? "picture" : draft.bg2 ? "gradient" : "color";
   lastBg2 = draft.bg2 || ""; lastPic = draft.bgImg || "";
+  // A picture uploaded just for this status stays offered while you edit, even after you pick another.
+  ownPic = draft.bgImg && !FAVORITE_PICTURES.includes(draft.bgImg) ? draft.bgImg : "";
   $("detailMsg").textContent = ""; $("detailMsg").className = "msg";
   resetDelete();
   $("delBtn").hidden = !p;
@@ -892,7 +894,7 @@ $("detailView").onsubmit = e => { e.preventDefault(); };
 $("detailView").addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT") { e.preventDefault(); e.target.blur(); } });
 
 /* Background: a color, a gradient (two colors) or a picture */
-let bgMode = "color", lastBg2 = "", lastPic = "";
+let bgMode = "color", lastBg2 = "", lastPic = "", ownPic = "";
 document.querySelectorAll("[data-bgm]").forEach(b => b.onclick = () => {
   if (draft.bg2) lastBg2 = draft.bg2;
   if (draft.bgImg) lastPic = draft.bgImg;
@@ -923,7 +925,7 @@ function shade(hex) {
 }
 /* Picture choices: the two saved pictures, the status's own uploaded one (if any), and Upload new. */
 function drawPicChoices() {
-  const own = draft.bgImg && !FAVORITE_PICTURES.includes(draft.bgImg) ? draft.bgImg : "";
+  const own = ownPic;
   const tile = (id, label) => {
     const url = pictureUrl(id);
     return url
@@ -931,11 +933,12 @@ function drawPicChoices() {
       : `<div class="pic-choice empty">${esc(label)}<br>(not set yet)</div>`;
   };
   $("picChoices").innerHTML = tile("fav1", "Picture 1") + tile("fav2", "Picture 2")
-    + (own && pictureUrl(own) ? tile(own, "Uploaded") : "")
+    + (own && pictureUrl(own) ? tile(own, "Uploaded for this status") : "")
     + (canUpload ? `<button type="button" class="pic-choice upload" data-pic="upload">+ Upload new</button>` : "");
   $("picMsg").textContent = canUpload
     ? "Pick one of your saved pictures, or upload a new one. Pictures are shrunk to fit the tablet."
     : "Pick one of your saved pictures. To upload a new one, use the browser on a computer.";
+  if (own) $("picMsg").textContent += " \"Uploaded for this status\" is a picture added to just this status; pick Picture 1 or 2 and Save, and it's removed.";
 }
 $("picChoices").onclick = e => {
   const b = e.target.closest("[data-pic]"); if (!b) return;
@@ -948,7 +951,7 @@ $("picInput").onchange = async e => {
   try {
     const url = await shrinkPicture(f, { fit: [1920, 1200] });
     const id = await savePicture(url);
-    draft.bgImg = id; lastPic = id; bgMode = "picture";
+    draft.bgImg = id; lastPic = id; ownPic = id; bgMode = "picture";
     m.textContent = "Picture ready. Tap Save to keep it.";
     changed();
   } catch (err) {
