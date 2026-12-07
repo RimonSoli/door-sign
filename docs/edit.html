@@ -15,11 +15,11 @@
 <title>Door Sign</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Fraunces:opsz,wght@9..144,600&family=Caveat:wght@700&family=Bebas+Neue&family=Pacifico&family=Space+Mono:wght@700&family=Archivo+Black&family=Tinos:wght@700&display=swap">
-<link rel="stylesheet" href="sign.css?v=20261201104730">
+<link rel="stylesheet" href="sign.css?v=20261207125214">
 <script>
 /* Always run the newest version: GitHub Pages and the Android app keep saved copies of pages for a while,
    so check the published version number and reload with a fresh copy when it has changed. */
-window.DOOR_SIGN_BUILD = "20261201104730";
+window.DOOR_SIGN_BUILD = "20261207125214";
 (function () {
   function check() { try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
@@ -46,6 +46,22 @@ body.modal{overflow:hidden}
   border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top,0px)}
 .bar .wrap{display:flex;gap:8px;align-items:center;padding-block:10px}
 .bar .bigbtn{flex:1 1 0;min-width:0}
+.bar #openEdit{flex-grow:1.35}
+@media (max-width:430px){.bar .wrap{gap:6px}.bar .bigbtn{font-size:.9rem;padding:11px 6px;gap:5px}.bar .bigbtn svg{width:16px;height:16px}}
+/* Office: everyone's door at a glance */
+.office{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:18px 14px}
+.person{display:flex;flex-direction:column;gap:6px;min-width:0}
+.person .sign{aspect-ratio:16/10;border-radius:10px;box-shadow:0 0 0 1px rgba(0,0,0,.12),0 2px 8px rgba(0,0,0,.12)}
+.person .sign .s-text{font-size:clamp(.9rem,10cqi,2.4rem);max-width:90%}
+.person .sign .s-emoji{font-size:clamp(1.1rem,14cqi,3.2rem)}
+.person .sign .s-sub{font-size:clamp(.6rem,5cqi,1.1rem)}
+.person .sign .s-name{font-size:clamp(.5rem,4cqi,1rem)}
+.person .blank{aspect-ratio:16/10;border-radius:10px;border:2px dashed var(--line);display:grid;place-items:center;color:var(--muted);font-size:.9rem;text-align:center;padding:10px}
+.person .who{display:flex;align-items:baseline;gap:8px;min-width:0}
+.person .who b{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.person .who span{color:var(--muted);font-size:.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.person .when{color:var(--muted);font-size:.82rem;margin-top:-4px}
+.you-tag{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:1px 7px;flex:none}
 .bigbtn{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:12px 10px;font-weight:700;font-size:1rem;cursor:pointer;color:var(--fg);
   display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
 .bigbtn:hover{border-color:var(--accent)}
@@ -249,6 +265,9 @@ legend{padding:0;margin-bottom:8px}
 <div id="home" hidden>
   <div class="bar">
     <div class="wrap">
+      <button type="button" class="bigbtn" id="openOffice">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/></svg>
+        Office</button>
       <button type="button" class="bigbtn" id="openEdit">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
         Edit statuses</button>
@@ -424,6 +443,21 @@ legend{padding:0;margin-bottom:8px}
   </div>
 </div>
 
+<!-- Office: everyone's door -->
+<div class="sheet" id="officeSheet" hidden role="dialog" aria-modal="true" aria-labelledby="officeTitle">
+  <div class="sheet-head">
+    <h2 id="officeTitle">Office</h2>
+    <button type="button" class="btn" id="officeClose">Done</button>
+  </div>
+  <div class="sheet-body">
+    <div class="wrap">
+      <p class="hint">What each door is showing right now. It updates live.</p>
+      <div class="office" id="office"></div>
+      <p class="empty" id="officeEmpty" hidden></p>
+    </div>
+  </div>
+</div>
+
 <!-- Settings -->
 <div class="sheet" id="setSheet" hidden role="dialog" aria-modal="true" aria-labelledby="setTitle">
   <div class="sheet-head">
@@ -547,9 +581,9 @@ legend{padding:0;margin-bottom:8px}
 import { onSnapshot, setDoc, deleteField } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { statusRef, settingsRef, watchAccount, signIn, signOutNow, signInMessage, FONTS, DEFAULT_STATUS, paint, esc, hashPin,
   safeColor, effectiveStatus, onPictures, pictureUrl, pictureIds, savePicture, deletePicture, logoUrl, logoOf, saveLogo, shrinkPicture, FAVORITE_PICTURES, saveFavorite, favoritePicture, KEEP_PICTURES,
-  OWNER_EMAIL, LOOK, lookOf, sameLook, newStatusId, starterStatuses, doorStatusId, doorBody, nameOf } from "./sign-core.js?v=20261201104730";
-import { createColorPicker } from "./color-picker.js?v=20261201104730";
-import { makeReorderable } from "./reorder.js?v=20261201104730";
+  OWNER_EMAIL, LOOK, lookOf, sameLook, newStatusId, starterStatuses, doorStatusId, doorBody, nameOf, shareDoor, watchOffice, officeShown, myId, fmtUpdated } from "./sign-core.js?v=20261207125214";
+import { createColorPicker } from "./color-picker.js?v=20261207125214";
+import { makeReorderable } from "./reorder.js?v=20261207125214";
 
 const $ = id => document.getElementById(id);
 
@@ -585,11 +619,13 @@ watchAccount(u => {
   $("whoText").textContent = "Signed in as " + (u.email || "you");
   unsubs.push(onSnapshot(statusRef, snap => {
     live = snap.exists() ? { ...DEFAULT_STATUS, ...snap.data() } : null;
+    shareDoor({ current: live });
     drawHome(); drawSchedules();
   }, () => toast("Can't load your sign right now. Check your connection.", true)));
   unsubs.push(onSnapshot(settingsRef, snap => {
     const d = snap.exists() ? snap.data() : {};
     settings = d;
+    shareDoor({ settings: d });
     pinHash = d.pinHash || null; drawLockState();
     if (Array.isArray(d.statuses)) statuses = d.statuses.filter(p => p && typeof p.id === "string");
     else {
@@ -1061,6 +1097,52 @@ $("delBtn").onclick = async () => {
     showView("list");
   } catch (err) { $("detailMsg").className = "msg err"; $("detailMsg").textContent = failText(err); }
 };
+
+/* ---------- Office: what everyone's door shows ---------- */
+let officeUnsub = null, office = [], officeTimer = null;
+$("openOffice").onclick = () => {
+  showLayer("officeSheet");
+  $("officeEmpty").hidden = true;
+  if (!office.length) { $("office").dataset.ids = ""; $("office").innerHTML = `<p class="empty" style="grid-column:1/-1">Loading…</p>`; }
+  if (!officeUnsub) officeUnsub = watchOffice(list => { office = list; drawOffice(); }, err => {
+    $("office").innerHTML = "";
+    $("officeEmpty").hidden = false;
+    $("officeEmpty").textContent = err && err.code === "permission-denied"
+      ? "The Office view isn't switched on yet. The Firebase rules need one more update."
+      : "Can't load the office right now. Check your connection.";
+  });
+  clearInterval(officeTimer); officeTimer = setInterval(drawOffice, 20000);   // schedules start and stop on their own
+};
+$("officeClose").onclick = () => hideLayer("officeSheet");
+function stopOffice() { if (officeUnsub) { officeUnsub(); officeUnsub = null; } clearInterval(officeTimer); office = []; }
+new MutationObserver(() => { if ($("officeSheet").hidden) stopOffice(); }).observe($("officeSheet"), { attributes: true, attributeFilter: ["hidden"] });
+function drawOffice() {
+  if ($("officeSheet").hidden) return;
+  const me = myId(), now = new Date();
+  const list = [...office].sort((a, b) => (a.id === me ? -1 : b.id === me ? 1 : 0) || String(a.name || "").localeCompare(String(b.name || "")));
+  $("officeEmpty").hidden = list.some(e => e.id !== me);
+  $("officeEmpty").textContent = "No one else's door is here yet. Each person shows up once they open the updated Door Sign app, desk screen or door tablet.";
+  const box = $("office"), ids = list.map(e => e.id).join(",");
+  if (box.dataset.ids !== ids) {
+    box.dataset.ids = ids;
+    box.innerHTML = list.map(e => `<div class="person" data-u="${esc(e.id)}"><div class="sign"></div><div class="who"></div><div class="when"></div></div>`).join("");
+  }
+  for (const e of list) {
+    const el = box.querySelector(`[data-u="${CSS.escape(e.id)}"]`); if (!el) continue;
+    const shown = officeShown(e, now);
+    const signEl = el.querySelector(".sign");
+    if (shown) {
+      if (signEl.classList.contains("blank")) { signEl.className = "sign"; signEl.textContent = ""; }
+      paint(signEl, shown.status, { meta: false, animate: false, name: e.name || "", role: e.position || "", pics: e.pics || {}, logos: e.logos || {} });
+      signEl.setAttribute("aria-label", nameOf(shown.status) + (shown.status.text && shown.status.sub ? ", " + shown.status.sub : ""));
+    } else { delete signEl.dataset.key; signEl.className = "blank"; signEl.textContent = "Door not set up yet"; }
+    el.querySelector(".who").innerHTML = `<b>${esc(e.name || "No name set")}</b>` + (e.position ? `<span>${esc(e.position)}</span>` : "")
+      + (e.id === me ? `<span class="you-tag" style="margin-left:auto">You</span>` : "");
+    el.querySelector(".when").textContent = !shown ? ""
+      : shown.scheduled ? `Scheduled until ${shown.scheduled.end.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`
+      : e.door && e.door.updatedAt ? fmtUpdated(e.door.updatedAt) : "";
+  }
+}
 
 /* ---------- Settings ---------- */
 $("openSettings").onclick = () => { $("nameTag").value = nameTag; $("position").value = position; drawLogo(); drawFavs(); drawSchedules(); showLayer("setSheet"); $("setSheet").querySelector(".sheet-body").scrollTop = 0; };

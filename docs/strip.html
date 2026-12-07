@@ -7,11 +7,11 @@
 <title>Door Sign Desk</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Fraunces:opsz,wght@9..144,600&family=Caveat:wght@700&family=Bebas+Neue&family=Pacifico&family=Space+Mono:wght@700&family=Archivo+Black&family=Tinos:wght@700&display=swap">
-<link rel="stylesheet" href="sign.css?v=20261201104730">
+<link rel="stylesheet" href="sign.css?v=20261207125214">
 <script>
 /* Always run the newest version: GitHub Pages and the Android app keep saved copies of pages for a while,
    so check the published version number and reload with a fresh copy when it has changed. */
-window.DOOR_SIGN_BUILD = "20261201104730";
+window.DOOR_SIGN_BUILD = "20261207125214";
 (function () {
   function check() { try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
@@ -108,8 +108,8 @@ button{font:inherit}
 <script type="module">
 import { onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { statusRef, settingsRef, watchAccount, signIn, signOutNow, signInMessage,
-  DEFAULT_STATUS, paint, esc, onPictures, lookOf, starterStatuses, doorStatusId, doorBody, nameOf } from "./sign-core.js?v=20261201104730";
-import { makeReorderable } from "./reorder.js?v=20261201104730";
+  DEFAULT_STATUS, paint, esc, onPictures, lookOf, starterStatuses, doorStatusId, doorBody, nameOf, shareDoor } from "./sign-core.js?v=20261207125214";
+import { makeReorderable } from "./reorder.js?v=20261207125214";
 
 const $ = id => document.getElementById(id);
 let live = null, settings = {}, statuses = [], unsubs = [], seeding = false, sendingId = null, redrawLater = false;
@@ -139,10 +139,12 @@ watchAccount(user => {
   if (!user) { drawAll(); return; }
   unsubs.push(onSnapshot(statusRef, snap => {
     live = snap.exists() ? { ...DEFAULT_STATUS, ...snap.data() } : null;
+    shareDoor({ current: live });
     markCurrent();
   }, () => showToast("Can't reach your sign. Check the internet connection.", true)));
   unsubs.push(onSnapshot(settingsRef, snap => {
     settings = snap.exists() ? snap.data() : {};
+    shareDoor({ settings });
     if (Array.isArray(settings.statuses)) statuses = settings.statuses.filter(p => p && typeof p.id === "string");
     else if (!seeding) {
       // A brand-new account starts with the standard statuses, same as the editor.

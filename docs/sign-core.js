@@ -44,15 +44,79 @@ export const KEEP_PICTURES = ["logoWhite", "logoBlack", "fav1", "fav2"];
 function watchPictures(user) {
   picUnsubs.forEach(u => u()); picUnsubs = [];
   for (const k in pictures) delete pictures[k];
+  picsLoaded = false; mirror.current = mirror.settings = undefined; lastShared = "";
   if (!user) { picturesChanged(); return; }
   let first = true;
   picUnsubs.push(onSnapshot(collection(db, "users", user.uid, "images"), snap => {
     for (const k in pictures) delete pictures[k];
     snap.forEach(d => { const u = safePicture(d.data().data); if (u) pictures[d.id] = u; });
+    picsLoaded = true;
     picturesChanged();
+    queueShare();
     if (first) { first = false; moveOfficeLogos(user); }
   }, () => {}));
 }
+/* ---------- Office: everyone can see everyone's door ----------
+   Each person's door is copied to board/{their id}, which anyone signed in can read: the status
+   last sent to the door, the statuses their schedules use (so viewers can work out what's showing
+   right now), their name and position, and small copies of the pictures and logos involved.
+   Any page that has the person's door and settings open keeps it up to date. */
+let picsLoaded = false, lastShared = "", shareTimer = null;
+const mirror = { current: undefined, settings: undefined };
+const smallCopies = {};   // "size|url tail" -> small data URL
+/** Pages call this with { current } and/or { settings } whenever either changes. */
+export function shareDoor(part) { Object.assign(mirror, part); queueShare(); }
+function queueShare() { clearTimeout(shareTimer); shareTimer = setTimeout(() => publishShare().catch(() => {}), 1200); }
+function smallCopy(url, fit, type) {
+  const key = fit.join("x") + type + tail(url);
+  if (smallCopies[key]) return Promise.resolve(smallCopies[key]);
+  return new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      const k = Math.min(1, fit[0] / img.naturalWidth, fit[1] / img.naturalHeight);
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      resolve(smallCopies[key] = c.toDataURL(type, 0.72));
+    };
+    img.onerror = () => resolve(null);
+    img.src = url;
+  });
+}
+async function publishShare() {
+  if (!uidNow || !picsLoaded || mirror.current === undefined || mirror.settings === undefined) return;
+  const st = mirror.settings || {}, list = Array.isArray(st.statuses) ? st.statuses : [];
+  const schedules = (Array.isArray(st.schedules) ? st.schedules : []).filter(sc => sc && list.some(p => p.id === sc.statusId));
+  const scheduled = list.filter(p => schedules.some(sc => sc.statusId === p.id)).map(p => ({ id: p.id, ...lookOf(p) }));
+  const door = mirror.current ? { ...lookOf(mirror.current), updatedAt: mirror.current.updatedAt || null } : null;
+  const looks = [door, ...scheduled].filter(Boolean);
+  const pics = {}, logos = {};
+  for (const id of [...new Set(looks.map(p => p.bgImg).filter(Boolean))].slice(0, 12)) {
+    const u = pictureUrl(id); if (u) { const c = await smallCopy(u, [480, 300], "image/jpeg"); if (c) pics[id] = c; }
+  }
+  if (looks.some(p => p.logo)) for (const w of ["white", "black"]) {
+    const u = logoOf(w); if (u) { const c = await smallCopy(u, [320, 160], "image/png"); if (c) logos[w] = c; }
+  }
+  const body = { name: String(st.nameTag || ""), position: String(st.position || ""), door, statuses: scheduled, schedules, pics, logos };
+  const key = JSON.stringify(body);
+  if (key === lastShared) return;
+  lastShared = key;
+  try { await setDoc(doc(db, "board", uidNow), { ...body, updatedAt: new Date().toISOString() }); }
+  catch (e) { lastShared = ""; }
+}
+/** Everyone's doors, live: calls back with [{ id, name, position, door, statuses, schedules, pics, logos }]. */
+export function watchOffice(cb, onError) {
+  return onSnapshot(collection(db, "board"), snap => {
+    const out = []; snap.forEach(d => out.push({ id: d.id, ...d.data() })); cb(out);
+  }, err => onError && onError(err));
+}
+/** What a colleague's door shows right now (their schedules included), or null if it isn't set up. */
+export function officeShown(entry, now = new Date()) {
+  if (!entry || !entry.door) return null;
+  return effectiveStatus({ ...DEFAULT_STATUS, ...entry.door }, { statuses: entry.statuses || [], schedules: entry.schedules || [] }, now);
+}
+export const myId = () => uidNow;
+
 /** Logos and pictures uploaded while they were shared by the office move into the owner's own account, once. */
 async function moveOfficeLogos(user) {
   if (String(user.email || "").toLowerCase() !== OWNER_EMAIL) return;
@@ -203,13 +267,15 @@ export function fmtUpdated(iso) {
 // make the sign flicker. With animate: true, a real change plays a short grow-in.
 //   name: the person's name tag, shown top right; role: their position (e.g. CFO), in smaller text under it
 //   meta: show the "Updated …" line
-export function paint(el, s, { meta = true, animate = true, name = "", role = "" } = {}) {
+//   pics, logos: someone else's pictures and logos (the Office view); otherwise your own are used
+export function paint(el, s, { meta = true, animate = true, name = "", role = "", pics = null, logos = null } = {}) {
   const f = FONTS[s.font] || FONTS.bricolage;
   const bg = safeColor(s.bg) || "#2f6b4f";
   const bg2 = safeColor(s.bg2) || "";
   const fg = safeColor(s.fg) || "#ffffff";
-  const pic = pictureUrl(s.bgImg);
-  const lc = logoChoice(s.logo), logo = lc ? logoUrl(lc) : null;
+  const pic = pics ? safePicture(pics[s.bgImg]) : pictureUrl(s.bgImg);
+  const lc = logoChoice(s.logo);
+  const logo = !lc ? null : logos ? safePicture(logos[lc] || logos[lc === "white" ? "black" : "white"]) : logoUrl(lc);
   const shadow = !!s.shadow;
   name = s.showName === false ? "" : String(name || "").trim();   // each status can hide the name tag
   role = s.showName === false ? "" : String(role || "").trim();

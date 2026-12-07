@@ -17,6 +17,12 @@ service cloud.firestore {
                             && request.resource.data.data is string
                             && request.resource.data.data.size() < 1000000;
     }
+    // Office view: each person's door, copied here so colleagues can see it. Anyone signed in
+    // can read; each person writes only their own.
+    match /board/{uid} {
+      allow read: if request.auth != null;
+      allow write: if request.auth != null && request.auth.uid == uid;
+    }
     // Left from when the logo and pictures were shared by the office. Logos and pictures now live
     // in each person's own images; the owner's old shared ones are copied there once.
     match /company/{docId} {

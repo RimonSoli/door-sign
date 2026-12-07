@@ -6,11 +6,11 @@
 <title>Door Sign</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Fraunces:opsz,wght@9..144,600&family=Caveat:wght@700&family=Bebas+Neue&family=Pacifico&family=Space+Mono:wght@700&family=Archivo+Black&family=Tinos:wght@700&display=swap">
-<link rel="stylesheet" href="sign.css?v=20261201104730">
+<link rel="stylesheet" href="sign.css?v=20261207125214">
 <script>
 /* Always run the newest version: GitHub Pages and the Android app keep saved copies of pages for a while,
    so check the published version number and reload with a fresh copy when it has changed. */
-window.DOOR_SIGN_BUILD = "20261201104730";
+window.DOOR_SIGN_BUILD = "20261207125214";
 (function () {
   function check() { try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
@@ -84,7 +84,7 @@ html,body{overflow:hidden;background:#111}
 
 <script type="module">
 import { onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { statusRef, settingsRef, watchAccount, signIn, signInMessage, paint, DEFAULT_STATUS, hashPin, effectiveStatus, onPictures } from "./sign-core.js?v=20261201104730";
+import { statusRef, settingsRef, watchAccount, signIn, signInMessage, paint, DEFAULT_STATUS, hashPin, effectiveStatus, onPictures, shareDoor } from "./sign-core.js?v=20261207125214";
 
 const $ = id => document.getElementById(id);
 // Inside the tablet app, the app provides window.DoorSignApp and handles fullscreen itself.
@@ -120,10 +120,12 @@ watchAccount(user => {
   $("note").textContent = "Connecting…"; $("note").hidden = false;
   unsubs.push(onSnapshot(statusRef, snap => {
     status = snap.exists() ? { ...DEFAULT_STATUS, ...snap.data() } : { ...DEFAULT_STATUS };
+    shareDoor({ current: snap.exists() ? status : null });
     loaded = true; $("note").hidden = true; draw();
   }, () => { $("note").textContent = "Can't reach the sign. Check the internet connection."; $("note").hidden = false; }));
   unsubs.push(onSnapshot(settingsRef, snap => {
     settings = snap.exists() ? snap.data() : {};
+    shareDoor({ settings });
     pinHash = settings.pinHash || null;
     if (loaded) draw();
     if (inApp) { try { window.DoorSignApp.setLocked(!!pinHash); } catch (e) {} }
