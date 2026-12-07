@@ -102,7 +102,7 @@ async function publishShare() {
   if (key === lastShared) return;
   lastShared = key;
   try { await setDoc(doc(db, "board", uidNow), { ...body, updatedAt: new Date().toISOString() }); }
-  catch (e) { lastShared = ""; }
+  catch (e) { lastShared = ""; clearTimeout(shareTimer); shareTimer = setTimeout(() => publishShare().catch(() => {}), 60000); }   // try again in a minute
 }
 /** Everyone's doors, live: calls back with [{ id, name, position, door, statuses, schedules, pics, logos }]. */
 export function watchOffice(cb, onError) {
