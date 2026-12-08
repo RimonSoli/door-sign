@@ -5,6 +5,10 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <!-- Exact alarms without asking (the morning wake-up must happen on time). -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <!-- Android 15: an app must declare this for its alarm to switch the screen on. -->
+    <uses-permission android:name="android.permission.TURN_SCREEN_ON" />
 
     <application
         android:allowBackup="false"
