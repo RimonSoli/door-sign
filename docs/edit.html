@@ -15,11 +15,11 @@
 <title>Door Sign</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Fraunces:opsz,wght@9..144,600&family=Caveat:wght@700&family=Bebas+Neue&family=Pacifico&family=Space+Mono:wght@700&family=Archivo+Black&family=Tinos:wght@700&display=swap">
-<link rel="stylesheet" href="sign.css?v=20261224104531">
+<link rel="stylesheet" href="sign.css?v=20261224105235">
 <script>
 /* Always run the newest version: GitHub Pages and the Android app keep saved copies of pages for a while,
    so check the published version number and reload with a fresh copy when it has changed. */
-window.DOOR_SIGN_BUILD = "20261224104531";
+window.DOOR_SIGN_BUILD = "20261224105235";
 (function () {
   function check() { try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
@@ -539,6 +539,15 @@ legend{padding:0;margin-bottom:8px}
         <span class="msg" id="favMsg" role="status"></span>
       </section>
 
+      <section class="set">
+        <h3>Desk touchscreen brightness</h3>
+        <span class="msg">Dims the small screen under your monitor. It changes as you slide.</span>
+        <div class="row" style="align-items:center">
+          <input type="range" id="deskDim" min="15" max="100" step="5" value="100" aria-label="Desk touchscreen brightness" style="flex:1 1 200px;accent-color:var(--accent)">
+          <b id="deskDimVal" style="flex:0 0 auto;min-width:3.5em;text-align:right">100%</b>
+        </div>
+      </section>
+
       <section class="set" id="schedSet">
         <h3>Automatic schedule</h3>
         <span class="msg">Show a status on its own at set times. When the time is up, the door goes back to the status you last tapped.</span>
@@ -585,9 +594,9 @@ legend{padding:0;margin-bottom:8px}
 import { onSnapshot, setDoc, deleteField } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { statusRef, settingsRef, watchAccount, signIn, signOutNow, signInMessage, FONTS, DEFAULT_STATUS, paint, esc, hashPin,
   safeColor, effectiveStatus, onPictures, pictureUrl, pictureIds, savePicture, deletePicture, logoUrl, logoOf, saveLogo, shrinkPicture, FAVORITE_PICTURES, saveFavorite, favoritePicture, KEEP_PICTURES,
-  OWNER_EMAIL, LOOK, lookOf, sameLook, newStatusId, starterStatuses, doorStatusId, doorBody, nameOf, shareDoor, watchOffice, officeShown, myId, fmtUpdated } from "./sign-core.js?v=20261224104531";
-import { createColorPicker } from "./color-picker.js?v=20261224104531";
-import { makeReorderable } from "./reorder.js?v=20261224104531";
+  OWNER_EMAIL, LOOK, lookOf, sameLook, newStatusId, starterStatuses, doorStatusId, doorBody, nameOf, shareDoor, watchOffice, officeShown, myId, fmtUpdated } from "./sign-core.js?v=20261224105235";
+import { createColorPicker } from "./color-picker.js?v=20261224105235";
+import { makeReorderable } from "./reorder.js?v=20261224105235";
 
 const $ = id => document.getElementById(id);
 
@@ -653,6 +662,9 @@ watchAccount(u => {
     if (typeof d.nameTag === "string" && d.nameTag !== nameTag) {
       nameTag = d.nameTag;
       if (document.activeElement !== $("nameTag")) $("nameTag").value = nameTag;
+    }
+    if (typeof d.deskBrightness === "number" && document.activeElement !== $("deskDim")) {
+      $("deskDim").value = Math.round(d.deskBrightness * 100); $("deskDimVal").textContent = $("deskDim").value + "%";
     }
     picker.refresh();
     drawHome(); drawSchedules(); drawThumbs(); drawPreview();
@@ -1165,6 +1177,15 @@ function drawOffice() {
 /* ---------- Settings ---------- */
 $("openSettings").onclick = () => { $("nameTag").value = nameTag; $("position").value = position; drawLogo(); drawFavs(); drawSchedules(); showLayer("setSheet"); $("setSheet").querySelector(".sheet-body").scrollTop = 0; };
 $("setClose").onclick = () => hideLayer("setSheet");
+
+/* Desk touchscreen brightness: saved with your settings; the desk screen dims itself to match. */
+let dimT = null;
+$("deskDim").oninput = () => {
+  $("deskDimVal").textContent = $("deskDim").value + "%";
+  clearTimeout(dimT);
+  dimT = setTimeout(() => setDoc(settingsRef, { deskBrightness: Number($("deskDim").value) / 100, updatedAt: new Date().toISOString() }, { merge: true })
+    .catch(err => toast(failText(err), true)), 250);
+};
 
 /* Name tag */
 async function saveName() {
