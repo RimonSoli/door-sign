@@ -15,11 +15,11 @@
 <title>Door Sign</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=Fraunces:opsz,wght@9..144,600&family=Caveat:wght@700&family=Bebas+Neue&family=Pacifico&family=Space+Mono:wght@700&family=Archivo+Black&family=Tinos:wght@700&display=swap">
-<link rel="stylesheet" href="sign.css?v=20261207130337">
+<link rel="stylesheet" href="sign.css?v=20261224104531">
 <script>
 /* Always run the newest version: GitHub Pages and the Android app keep saved copies of pages for a while,
    so check the published version number and reload with a fresh copy when it has changed. */
-window.DOOR_SIGN_BUILD = "20261207130337";
+window.DOOR_SIGN_BUILD = "20261224104531";
 (function () {
   function check() { try {
     fetch("version.txt?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.ok ? r.text() : ""; }).then(function (v) {
@@ -315,6 +315,8 @@ legend{padding:0;margin-bottom:8px}
       <div id="listView">
         <p class="hint">Tap a status to change it.</p>
         <div class="thumbs" id="thumbs"></div>
+        <p style="margin-top:18px"><button type="button" class="linkbtn" id="restoreStarters">Add back the starting statuses</button></p>
+        <span class="msg" id="restoreMsg">Adds the 8 statuses Door Sign started with (Available, In a meeting, Out for lunch…) to your list. Only your own account changes; nothing is removed.</span>
       </div>
       <!-- One status -->
       <form id="detailView" hidden autocomplete="off">
@@ -583,9 +585,9 @@ legend{padding:0;margin-bottom:8px}
 import { onSnapshot, setDoc, deleteField } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { statusRef, settingsRef, watchAccount, signIn, signOutNow, signInMessage, FONTS, DEFAULT_STATUS, paint, esc, hashPin,
   safeColor, effectiveStatus, onPictures, pictureUrl, pictureIds, savePicture, deletePicture, logoUrl, logoOf, saveLogo, shrinkPicture, FAVORITE_PICTURES, saveFavorite, favoritePicture, KEEP_PICTURES,
-  OWNER_EMAIL, LOOK, lookOf, sameLook, newStatusId, starterStatuses, doorStatusId, doorBody, nameOf, shareDoor, watchOffice, officeShown, myId, fmtUpdated } from "./sign-core.js?v=20261207130337";
-import { createColorPicker } from "./color-picker.js?v=20261207130337";
-import { makeReorderable } from "./reorder.js?v=20261207130337";
+  OWNER_EMAIL, LOOK, lookOf, sameLook, newStatusId, starterStatuses, doorStatusId, doorBody, nameOf, shareDoor, watchOffice, officeShown, myId, fmtUpdated } from "./sign-core.js?v=20261224104531";
+import { createColorPicker } from "./color-picker.js?v=20261224104531";
+import { makeReorderable } from "./reorder.js?v=20261224104531";
 
 const $ = id => document.getElementById(id);
 
@@ -890,6 +892,20 @@ $("thumbs").onclick = e => {
   const b = e.target.closest("[data-e]"); if (b) openDetail(b.dataset.e);
 };
 /* Delete from the list: a pop-up asks first. */
+/* Add back the starting statuses (only to this account; any already there are skipped). */
+$("restoreStarters").onclick = async () => {
+  const have = new Set(statuses.map(p => String(p.text || "").trim().toLowerCase()));
+  const add = starterStatuses().filter(p => !have.has(p.text.toLowerCase()));
+  if (!add.length) { toast("You already have all the starting statuses"); return; }
+  if (statuses.length + add.length > MAX_STATUSES) { toast(`That would go past ${MAX_STATUSES} statuses. Delete a few first.`, true); return; }
+  $("restoreStarters").disabled = true;
+  try {
+    await writeStatuses([...statuses, ...add]);
+    drawThumbs(); drawHome();
+    toast(`✓ Added ${add.length} starting status${add.length === 1 ? "" : "es"}`);
+  } catch (err) { toast(failText(err), true); }
+  $("restoreStarters").disabled = false;
+};
 let delAskId = null;
 function askDelete(id) {
   const p = statuses.find(x => x.id === id); if (!p) return;
