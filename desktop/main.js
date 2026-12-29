@@ -44,16 +44,54 @@ function placeWindow() {
   const b = display.bounds;
   if (win.isFullScreen()) win.setFullScreen(false);
   if (strip) {
-    win.setAlwaysOnTop(true, "floating");
+    // "screen-saver" is the highest level: above the taskbar and above every normal window,
+    // so nothing dragged onto the strip (or the taskbar) can cover the sign.
+    win.setAlwaysOnTop(true, "screen-saver");
     win.setBounds({ x: b.x, y: b.y, width: b.width, height: b.height });
     win.setFullScreen(true);
+    onStrip = true;
   } else {
+    onStrip = false;
     win.setAlwaysOnTop(false);
     const wa = display.workArea, w = Math.min(1280, wa.width), h = Math.round(w / 4);
     win.setBounds({ x: wa.x + Math.round((wa.width - w) / 2), y: wa.y + wa.height - h, width: w, height: h });
   }
   if (!win.isVisible()) win.show();
+  excludeFromPeek();
+  keepOnTop();
 }
+/* ---------- Stay in front ----------
+   Windows sometimes lifts the taskbar or another window above the sign (after a sleep, a
+   full-screen app, or dragging a window across). Every second the sign is put back on top
+   (without taking the keyboard focus away from what you're doing), and right away when it
+   loses its place. It's also excluded from taskbar "peek", which otherwise hides every
+   window but the one you're hovering over. */
+let onStrip = false, dwmSet = null;
+function loadWindowTools() {
+  if (process.platform !== "win32") return;
+  try {
+    const koffi = require("koffi");
+    const dwm = koffi.load("dwmapi.dll");
+    dwmSet = dwm.func("int __stdcall DwmSetWindowAttribute(intptr_t hwnd, uint32_t attr, _In_ int32_t *value, uint32_t size)");
+  } catch (e) { dwmSet = null; }
+}
+function excludeFromPeek() {
+  if (!dwmSet || !win) return;
+  try {
+    const h = win.getNativeWindowHandle();
+    const hwnd = h.length >= 8 ? h.readBigInt64LE(0) : BigInt(h.readInt32LE(0));
+    dwmSet(hwnd, 12, [1], 4);   // DWMWA_EXCLUDED_FROM_PEEK: stay visible while the taskbar peeks
+    dwmSet(hwnd, 11, [1], 4);   // DWMWA_DISALLOW_PEEK: never hide others to show this one
+  } catch (e) { /* not fatal */ }
+}
+function keepOnTop() {
+  if (!win || !onStrip || !win.isVisible()) return;
+  try {
+    if (!win.isAlwaysOnTop()) win.setAlwaysOnTop(true, "screen-saver");
+    win.moveTop();
+  } catch (e) { /* not fatal */ }
+}
+
 const placeSoon = () => { clearTimeout(placeTimer); placeTimer = setTimeout(() => { placeWindow(); applyMouseLimit(); }, 600); };
 
 /* ---------- Keep the mouse off the touchscreen ----------
@@ -98,7 +136,7 @@ function applyMouseLimit() {
     clipCursor({ left: p.x, top: p.y, right: p.x + p.width, bottom: p.y + p.height });
   } catch (e) { /* leave the mouse free */ }
 }
-function startMouseLimit() { clearInterval(clipTimer); applyMouseLimit(); clipTimer = setInterval(applyMouseLimit, 1000); }
+function startMouseLimit() { clearInterval(clipTimer); applyMouseLimit(); clipTimer = setInterval(() => { applyMouseLimit(); keepOnTop(); }, 1000); }
 function releaseMouse() { clearInterval(clipTimer); try { if (clipCursor) clipCursor(null); } catch (e) {} }
 
 /** Backup for screen layouts the limit can't cover: put the mouse right back at the edge it crossed. */
@@ -167,6 +205,11 @@ function createWindow() {
   // The strip is dedicated: closing (Alt+F4) just keeps it there. Quit is in the tray menu.
   win.on("close", e => { if (!quitting) e.preventDefault(); });
 
+  // Back on top as soon as anything else takes its place.
+  win.on("always-on-top-changed", () => setTimeout(keepOnTop, 50));
+  win.on("blur", () => setTimeout(keepOnTop, 50));
+  win.on("show", excludeFromPeek);
+
   placeWindow();
   loadStrip();
 }
@@ -210,6 +253,7 @@ app.on("second-instance", () => placeWindow());
 app.whenReady().then(() => {
   cfg = loadCfg();
   loadCursorTools();
+  loadWindowTools();
   // Start with Windows from the first run; it can be turned off in the tray menu.
   if (!cfg.autoStartSet) { app.setLoginItemSettings({ openAtLogin: true }); cfg.autoStartSet = true; saveCfg(); }
   createWindow();
