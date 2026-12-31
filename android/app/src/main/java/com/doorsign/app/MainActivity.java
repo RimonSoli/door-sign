@@ -112,6 +112,7 @@ public class MainActivity extends Activity {
         cover.setBackgroundColor(Color.BLACK);
         blankText = new TextView(this);
         blankText.setTextColor(0x55FFFFFF);
+        blankText.setVisibility(View.GONE);   // fully black overnight: no text to glow or burn in
         blankText.setTextSize(16);
         blankText.setGravity(Gravity.CENTER);
         cover.addView(blankText, new FrameLayout.LayoutParams(
@@ -574,8 +575,13 @@ public class MainActivity extends Activity {
             setBlank(false);
             setKeepScreenOn(true);
         } else {
+            // Off hours: the screen stays awake but black at the lowest brightness, instead of
+            // letting the tablet sleep. Waking a sleeping screen in the morning isn't reliable on
+            // newer Android, so this way morning only has to switch the sign back on.
             setBlank(true);
             setKeepScreenOn(false);
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            if (root != null) root.setKeepScreenOn(true);
             long next = sc.nextChange(now);
             blankText.setText(next > 0
                     ? "Screen off until " + describe(next) + "\nTap to show the sign"

@@ -40,7 +40,7 @@ and nobody can see or change anyone else's sign.
 - The door sign shows the logo top left, the name tag (and position, if set) top right, centered on the logo, the status in the middle and the clock bottom left.
 - Edit from the tablet: press Back, enter the lock code, choose **Edit the status**.
 - Change a device's type: tablet menu → **Use this device as my phone instead**, or on the phone **App settings** → **Use this device as the door tablet**.
-- Screen schedule (tablet): press Back, enter the code, choose **Screen schedule**. Set the on and off times and whether the screen stays off on weekends. Outside those hours the screen goes black and the tablet is allowed to sleep; tap it to show the sign for a minute.
+- Screen schedule (tablet): press Back, enter the code, choose **Screen schedule**. Set the on and off times and whether the screen stays off on weekends. Outside those hours the screen stays awake but completely black at the lowest brightness (so it never has to be woken up in the morning); tap it to show the sign for a minute.
 - Leave the tablet app: press Back, enter the 4-digit lock code, then choose **Exit and unlock the tablet**.
 - If the tablet has no internet and a lock code is set, Back does nothing. Hold **Back** and **Recents** together and enter the tablet's own PIN to unpin it.
 
